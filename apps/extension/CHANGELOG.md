@@ -1,3 +1,15 @@
+## [1.11.1](https://github.com/BOTOOM/devmentorai/compare/ext-v1.11.0...ext-v1.11.1) (2026-12-15)
+
+### Bug Fixes
+
+* preserve GitHub token precedence ([b6488e9](https://github.com/BOTOOM/devmentorai/commit/b6488e999b7005e35cd249ab62bc8b7ad4056136))
+* restore Copilot runtime compatibility ([0865646](https://github.com/BOTOOM/devmentorai/commit/08656464c69dd67bb0db7fabc8dd0389b57d3668))
+* sanitize Copilot initialization errors ([4b82da8](https://github.com/BOTOOM/devmentorai/commit/4b82da87207625efa857b433295719fb83126542))
+
+### Maintenance
+
+* **release:** backend v1.11.1 [skip ci] ([4879dc8](https://github.com/BOTOOM/devmentorai/commit/4879dc8368ba1042dfb8cdb7f96c4d4ca3619921))
+
 ## [1.11.0](https://github.com/BOTOOM/devmentorai/compare/ext-v1.10.1...ext-v1.11.0) (2026-10-08)
 
 ### Features

@@ -1,3 +1,14 @@
+## [1.12.0](https://github.com/BOTOOM/devmentorai/compare/ext-v1.11.1...ext-v1.12.0) (2026-12-15)
+
+### Features
+
+* modernize extension interface ([1c15832](https://github.com/BOTOOM/devmentorai/commit/1c158326e6f289cfde9da5e0de1308885fddd8d1))
+
+### Bug Fixes
+
+* enforce draft image limit across async attachments ([8244a98](https://github.com/BOTOOM/devmentorai/commit/8244a98deda95aff5689d3f8abeffc2aa7da05e2))
+* keep floating response actions visible ([4d5e413](https://github.com/BOTOOM/devmentorai/commit/4d5e413bc247d713602bcd5f762ee52c550fa128))
+
 ## [1.11.1](https://github.com/BOTOOM/devmentorai/compare/ext-v1.11.0...ext-v1.11.1) (2026-12-15)
 
 ### Bug Fixes

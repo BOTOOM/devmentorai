@@ -145,13 +145,24 @@ describe('CopilotService', () => {
       });
     });
 
-    it('does not override standard Copilot token variables', () => {
+    it('normalizes GITHUB_TOKEN and GH_TOKEN to the standard runtime variable', () => {
+      expect(buildCopilotRuntimeEnv({ GITHUB_TOKEN: 'github-token' })).toMatchObject({
+        COPILOT_GITHUB_TOKEN: 'github-token',
+      });
+      expect(buildCopilotRuntimeEnv({ GH_TOKEN: 'gh-token' })).toMatchObject({
+        COPILOT_GITHUB_TOKEN: 'gh-token',
+      });
+    });
+
+    it('keeps GITHUB_TOKEN ahead of an inherited GH_TOKEN', () => {
       expect(
-        buildCopilotRuntimeEnv({ COPILOT_TOKEN: 'legacy-token', GITHUB_TOKEN: 'standard-token' })
-      ).toBeUndefined();
-      expect(
-        buildCopilotRuntimeEnv({ COPILOT_TOKEN: 'legacy-token', GH_TOKEN: 'standard-token' })
-      ).toBeUndefined();
+        buildCopilotRuntimeEnv({ GITHUB_TOKEN: 'valid-copilot-token', GH_TOKEN: 'gh-cli-token' })
+      ).toMatchObject({
+        COPILOT_GITHUB_TOKEN: 'valid-copilot-token',
+      });
+    });
+
+    it('does not override an explicit COPILOT_GITHUB_TOKEN', () => {
       expect(
         buildCopilotRuntimeEnv({
           COPILOT_TOKEN: 'legacy-token',

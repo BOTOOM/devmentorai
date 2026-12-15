@@ -48,18 +48,19 @@ export function resolveCopilotCliPath(): string | undefined {
 export function buildCopilotRuntimeEnv(
   sourceEnv: NodeJS.ProcessEnv = process.env
 ): Record<string, string | undefined> | undefined {
-  if (
-    !sourceEnv.COPILOT_TOKEN ||
+  const token =
     sourceEnv.COPILOT_GITHUB_TOKEN ||
+    sourceEnv.GITHUB_TOKEN ||
     sourceEnv.GH_TOKEN ||
-    sourceEnv.GITHUB_TOKEN
-  ) {
+    sourceEnv.COPILOT_TOKEN;
+
+  if (!token || sourceEnv.COPILOT_GITHUB_TOKEN === token) {
     return undefined;
   }
 
   return {
     ...sourceEnv,
-    COPILOT_GITHUB_TOKEN: sourceEnv.COPILOT_TOKEN,
+    COPILOT_GITHUB_TOKEN: token,
   };
 }
 

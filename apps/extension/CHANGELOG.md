@@ -1,3 +1,9 @@
+## [1.12.1](https://github.com/BOTOOM/devmentorai/compare/ext-v1.12.0...ext-v1.12.1) (2026-12-15)
+
+### Bug Fixes
+
+* **extension:** remove redundant tabs permission ([5c55d7e](https://github.com/BOTOOM/devmentorai/commit/5c55d7e04c35bfa44dae906d2b38b725514f8546))
+
 ## [1.12.0](https://github.com/BOTOOM/devmentorai/compare/ext-v1.11.1...ext-v1.12.0) (2026-12-15)
 
 ### Features

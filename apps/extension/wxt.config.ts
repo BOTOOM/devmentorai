@@ -66,7 +66,6 @@ export default defineConfig({
       'activeTab',
       'contextMenus',
       'scripting',
-      'tabs',
       'alarms',
       'nativeMessaging',
     ],

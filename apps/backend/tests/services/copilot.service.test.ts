@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3';
-import { CopilotClient } from '@github/copilot-sdk';
+import { CopilotClient } from '@microsoft/copilot-sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCopilotRuntimeEnv, CopilotService } from '../../src/services/copilot.service';
 import { SessionService } from '../../src/services/session.service';
@@ -12,8 +12,11 @@ type TestStreamEvent = {
 };
 
 // Mock the Copilot SDK
-vi.mock('@github/copilot-sdk', () => ({
+vi.mock('@microsoft/copilot-sdk', () => ({
   approveAll: vi.fn(),
+  RuntimeConnection: {
+    forSpawnedStdio: vi.fn((options?: unknown) => ({ type: 'spawned-stdio', options })),
+  },
   CopilotClient: vi.fn().mockImplementation(() => ({
     start: vi.fn().mockRejectedValue(new Error('Mock: Copilot CLI not available')),
     stop: vi.fn().mockResolvedValue([]),
@@ -93,7 +96,7 @@ describe('CopilotService', () => {
 
       const options = vi.mocked(CopilotClient).mock.calls[0]?.[0];
       expect(options).not.toHaveProperty('gitHubToken');
-      expect(options?.useLoggedInUser).toBe(true);
+      expect(options?.github?.useLoggedInUser).toBe(true);
     });
 
     it('surfaces sanitized initialization failures in auth status', async () => {
@@ -211,6 +214,60 @@ describe('CopilotService', () => {
     });
   });
 
+  describe('SDK v2 response normalization', () => {
+    it('normalizes v2 quota snapshots for the existing API shape', () => {
+      const serviceWithInternals = copilotService as unknown as {
+        normalizeQuota(raw: Record<string, unknown>): {
+          used: number | null;
+          included: number | null;
+          remaining: number | null;
+          percentageUsed: number | null;
+          percentageRemaining: number | null;
+          periodEnd?: string | null;
+        };
+      };
+
+      const quota = serviceWithInternals.normalizeQuota({
+        quotaSnapshots: {
+          premium_interactions: {
+            isUnlimitedEntitlement: false,
+            entitlementRequests: 300,
+            usedRequests: 45,
+            usageAllowedWithExhaustedQuota: false,
+            remainingPercentage: 85,
+            overage: 0,
+            overageAllowedWithExhaustedQuota: false,
+            resetDate: '2027-01-01T00:00:00Z',
+          },
+        },
+      });
+
+      expect(quota).toMatchObject({
+        used: 45,
+        included: 300,
+        remaining: 255,
+        percentageUsed: 15,
+        percentageRemaining: 85,
+        periodEnd: '2027-01-01T00:00:00Z',
+      });
+    });
+
+    it('uses v2 vendor metadata when deriving model providers', () => {
+      const serviceWithInternals = copilotService as unknown as {
+        normalizeModel(raw: Record<string, unknown>): { provider: string };
+      };
+
+      expect(
+        serviceWithInternals.normalizeModel({
+          id: 'claude-sonnet-4.5',
+          name: 'Claude Sonnet 4.5',
+          vendor: 'Anthropic',
+          provider: { id: 'copilot', kind: 'copilot', label: 'Copilot' },
+        }).provider
+      ).toBe('anthropic');
+    });
+  });
+
   describe('session management', () => {
     beforeEach(async () => {
       await copilotService.initialize();
@@ -243,7 +300,7 @@ describe('CopilotService', () => {
     it('passes none reasoning effort to SDK session creation and model switching', async () => {
       const sdkSession = {
         disconnect: vi.fn().mockResolvedValue(undefined),
-        setModel: vi.fn().mockResolvedValue(undefined),
+        switchModel: vi.fn().mockResolvedValue({ status: 'applied' }),
       };
       const createSession = vi.fn().mockResolvedValue(sdkSession);
       const serviceWithInternals = copilotService as unknown as {
@@ -280,11 +337,68 @@ describe('CopilotService', () => {
       );
 
       expect(createSession).toHaveBeenCalledWith(
-        expect.objectContaining({ model: 'gpt-6-luna', reasoningEffort: 'none' })
+        expect.objectContaining({
+          model: 'gpt-6-luna',
+          inference: { reasoningEffort: 'none' },
+        })
       );
-      expect(sdkSession.setModel).toHaveBeenCalledWith('gpt-5.6-luna', {
+      expect(sdkSession.switchModel).toHaveBeenCalledWith('gpt-5.6-luna', {
         reasoningEffort: 'none',
       });
+    });
+
+    it('compacts in place when a model switch requires confirmation', async () => {
+      const sdkSession = {
+        disconnect: vi.fn().mockResolvedValue(undefined),
+        switchModel: vi
+          .fn()
+          .mockResolvedValueOnce({ status: 'confirmation_required' })
+          .mockResolvedValueOnce({ status: 'applied' }),
+      };
+      const createSession = vi.fn().mockResolvedValue(sdkSession);
+      const deleteSession = vi.fn().mockResolvedValue(undefined);
+      const serviceWithInternals = copilotService as unknown as {
+        mockMode: boolean;
+        client: {
+          createSession: typeof createSession;
+          deleteSession: typeof deleteSession;
+          stop: ReturnType<typeof vi.fn>;
+        };
+      };
+      serviceWithInternals.mockMode = false;
+      serviceWithInternals.client = {
+        createSession,
+        deleteSession,
+        stop: vi.fn().mockResolvedValue(undefined),
+      };
+
+      await copilotService.createCopilotSession(
+        'compaction-session',
+        'writing',
+        'gpt-6-luna',
+        undefined,
+        false,
+        undefined,
+        undefined,
+        'none'
+      );
+      await copilotService.switchSessionModel(
+        'compaction-session',
+        'writing',
+        'gpt-5.6-luna',
+        undefined,
+        'none'
+      );
+
+      expect(sdkSession.switchModel).toHaveBeenNthCalledWith(1, 'gpt-5.6-luna', {
+        reasoningEffort: 'none',
+      });
+      expect(sdkSession.switchModel).toHaveBeenNthCalledWith(2, 'gpt-5.6-luna', {
+        reasoningEffort: 'none',
+        compactionDecision: 'compact',
+      });
+      expect(deleteSession).not.toHaveBeenCalled();
+      expect(sdkSession.disconnect).not.toHaveBeenCalled();
     });
 
     it('should resume session in mock mode', async () => {
@@ -302,7 +416,7 @@ describe('CopilotService', () => {
       });
       const sdkSession = {
         disconnect: vi.fn().mockResolvedValue(undefined),
-        setModel: vi.fn().mockResolvedValue(undefined),
+        switchModel: vi.fn().mockResolvedValue({ status: 'applied' }),
       };
       const resumeSession = vi.fn().mockResolvedValue(sdkSession);
       const serviceWithInternals = copilotService as unknown as {
@@ -320,7 +434,7 @@ describe('CopilotService', () => {
 
       await expect(copilotService.resumeCopilotSession(dbSession.id)).resolves.toBe(true);
 
-      expect(sdkSession.setModel).toHaveBeenCalledWith('gpt-6-luna', {
+      expect(sdkSession.switchModel).toHaveBeenCalledWith('gpt-6-luna', {
         reasoningEffort: 'none',
       });
     });
@@ -333,7 +447,7 @@ describe('CopilotService', () => {
       });
       const sdkSession = {
         disconnect: vi.fn().mockResolvedValue(undefined),
-        setModel: vi.fn().mockResolvedValue(undefined),
+        switchModel: vi.fn().mockResolvedValue({ status: 'applied' }),
       };
       const serviceWithInternals = copilotService as unknown as {
         mockMode: boolean;
@@ -350,7 +464,7 @@ describe('CopilotService', () => {
 
       await expect(copilotService.resumeCopilotSession(dbSession.id)).resolves.toBe(true);
 
-      expect(sdkSession.setModel).not.toHaveBeenCalled();
+      expect(sdkSession.switchModel).not.toHaveBeenCalled();
     });
 
     it('keeps a resumed session when applying the stored reasoning effort fails', async () => {
@@ -362,7 +476,7 @@ describe('CopilotService', () => {
       });
       const sdkSession = {
         disconnect: vi.fn().mockResolvedValue(undefined),
-        setModel: vi.fn().mockRejectedValue(new Error('Unsupported reasoning effort')),
+        switchModel: vi.fn().mockRejectedValue(new Error('Unsupported reasoning effort')),
       };
       const serviceWithInternals = copilotService as unknown as {
         mockMode: boolean;
@@ -380,7 +494,7 @@ describe('CopilotService', () => {
 
       await expect(copilotService.resumeCopilotSession(dbSession.id)).resolves.toBe(true);
 
-      expect(sdkSession.setModel).toHaveBeenCalledOnce();
+      expect(sdkSession.switchModel).toHaveBeenCalledOnce();
     });
 
     it('should destroy session without error', async () => {

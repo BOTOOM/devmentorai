@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url';
 import { SESSION_TYPE_CONFIGS, getAgentConfig } from '@devmentorai/shared';
 import type {
   CopilotAuthStatus,
@@ -9,12 +8,14 @@ import type {
   SessionType,
 } from '@devmentorai/shared';
 import {
-  CopilotClient,
-  RuntimeConnection,
-  type Tool as CopilotTool,
-  type SessionEvent,
   approveAll,
-} from '@github/copilot-sdk';
+  CopilotClient,
+  type CreateSessionOptions,
+  RuntimeConnection,
+  type SessionEvent,
+  type SystemMessageConfig,
+  type Tool as CopilotTool,
+} from '@microsoft/copilot-sdk';
 import { devopsTools, getToolByName } from '../tools/devops-tools.js';
 import { SessionService } from './session.service.js';
 
@@ -36,14 +37,6 @@ const MCP_SERVERS: Record<string, { type: 'http'; url: string; tools: string[] }
 const RECOMMENDED_DEFAULT_MODEL = 'gpt-5-mini';
 const GITHUB_COPILOT_ACCESS_PROVIDER = 'github-copilot';
 const MODEL_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-
-export function resolveCopilotCliPath(): string | undefined {
-  try {
-    return fileURLToPath(import.meta.resolve('@github/copilot/npm-loader.js'));
-  } catch {
-    return undefined;
-  }
-}
 
 export function buildCopilotRuntimeEnv(
   sourceEnv: NodeJS.ProcessEnv = process.env
@@ -90,6 +83,7 @@ interface RawSdkModel {
   name?: unknown;
   description?: unknown;
   provider?: unknown;
+  vendor?: unknown;
   isDefault?: unknown;
   billing?: {
     multiplier?: unknown;
@@ -111,18 +105,18 @@ export class CopilotService {
     this.initializationError = null;
 
     try {
-      const cliPath = resolveCopilotCliPath();
-      if (cliPath) {
-        console.log(`[CopilotService] Dynamically resolved Copilot CLI Path: ${cliPath}`);
-      } else {
-        console.warn('[CopilotService] Failed to resolve custom CLI path, falling back to default');
-      }
-
       this.client = new CopilotClient({
-        // Let the runtime resolve standard env auth or stored login; explicit SDK tokens disable auto-login.
-        useLoggedInUser: true,
-        env: buildCopilotRuntimeEnv(),
-        connection: cliPath ? RuntimeConnection.forStdio({ path: cliPath }) : undefined,
+        mode: 'coding-agent',
+        // Keep the runtime isolated in a child process; spawned stdio also supports the normalized auth env.
+        runtime: RuntimeConnection.forSpawnedStdio({ env: buildCopilotRuntimeEnv() }),
+        github: {
+          // Let the runtime resolve standard env auth or stored login; explicit SDK tokens disable auto-login.
+          useLoggedInUser: true,
+        },
+        clientInfo: {
+          applicationName: 'devmentorai',
+          integrationName: 'devmentorai-backend',
+        },
       });
       await this.client.start();
       this.initialized = true;
@@ -336,12 +330,12 @@ export class CopilotService {
       const client = this.client as unknown as {
         rpc?: {
           account?: {
-            getQuota?: () => Promise<unknown>;
+            getQuota?: (params?: Record<string, never>) => Promise<unknown>;
           };
         };
       };
 
-      const quotaData = await client.rpc?.account?.getQuota?.();
+      const quotaData = await client.rpc?.account?.getQuota?.({});
       if (!quotaData || typeof quotaData !== 'object') {
         return {
           used: null,
@@ -368,6 +362,36 @@ export class CopilotService {
     }
   }
 
+  private async switchSdkSessionModel(
+    session: NonNullable<CopilotSession['session']>,
+    model: string,
+    reasoningEffort?: 'none' | 'low' | 'medium' | 'high'
+  ): Promise<void> {
+    const options = reasoningEffort ? { reasoningEffort } : undefined;
+    let result = await session.switchModel(model, options);
+
+    if (result.status === 'confirmation_required') {
+      console.log(
+        '[CopilotService] Model switch requires compaction; compacting to preserve context'
+      );
+      result = await session.switchModel(model, {
+        ...options,
+        compactionDecision: 'compact',
+      });
+    }
+
+    if (result.status === 'confirmation_required' || result.status === 'cancelled') {
+      throw new Error(result.message || `Model switch was not applied (status: ${result.status})`);
+    }
+
+    if (result.persistenceError) {
+      console.warn(
+        '[CopilotService] Model switch applied but persistence reported an error:',
+        result.persistenceError
+      );
+    }
+  }
+
   async switchSessionModel(
     sessionId: string,
     type: SessionType,
@@ -378,25 +402,19 @@ export class CopilotService {
     const existing = this.sessions.get(sessionId);
     const persistedSession = this.sessionService.getSession(sessionId);
 
-    // If session exists and supports setModel (SDK v0.2.x+), use it for seamless model switching
+    // Prefer the SDK's in-place model switch so the Copilot conversation survives the change.
     if (existing?.session && !this.mockMode) {
       try {
-        const session = existing.session as unknown as {
-          setModel?: (model: string, options?: { reasoningEffort?: string }) => Promise<void>;
-        };
+        console.log(`[CopilotService] Switching model for session ${sessionId} to ${model}`);
+        await this.switchSdkSessionModel(existing.session, model, reasoningEffort);
 
-        if (session.setModel) {
-          console.log(`[CopilotService] Switching model for session ${sessionId} to ${model}`);
-          await session.setModel(model, reasoningEffort ? { reasoningEffort } : undefined);
-
-          // Update stored session info
-          this.sessions.set(sessionId, { ...existing, type });
-          console.log(`[CopilotService] Model switched successfully for session ${sessionId}`);
-          return;
-        }
+        // Update stored session info
+        this.sessions.set(sessionId, { ...existing, type });
+        console.log(`[CopilotService] Model switched successfully for session ${sessionId}`);
+        return;
       } catch (error) {
         console.warn(
-          `[CopilotService] setModel failed for session ${sessionId}, falling back to recreate:`,
+          `[CopilotService] switchModel failed for session ${sessionId}, falling back to recreate:`,
           error
         );
         // Fall through to recreate session
@@ -445,10 +463,18 @@ export class CopilotService {
       typeof raw.description === 'string' && raw.description.trim().length > 0
         ? raw.description
         : `AI model ${id}`;
+    const vendor = typeof raw.vendor === 'string' ? raw.vendor.toLowerCase() : '';
+    const inferredVendor = vendor.includes('anthropic')
+      ? 'anthropic'
+      : vendor.includes('openai')
+        ? 'openai'
+        : vendor.includes('google')
+          ? 'google'
+          : undefined;
     const provider =
       typeof raw.provider === 'string' && raw.provider.trim().length > 0
         ? raw.provider
-        : this.inferProviderFromModelId(id);
+        : (inferredVendor ?? this.inferProviderFromModelId(id));
     const multiplier =
       typeof raw.billing?.multiplier === 'number' && Number.isFinite(raw.billing.multiplier)
         ? raw.billing.multiplier
@@ -489,9 +515,45 @@ export class CopilotService {
     return 'standard';
   }
 
+  private flattenV2QuotaSnapshot(raw: Record<string, unknown>): Record<string, unknown> {
+    const snapshots = raw.quotaSnapshots;
+    if (!snapshots || typeof snapshots !== 'object' || Array.isArray(snapshots)) {
+      return raw;
+    }
+
+    const entries = Object.entries(snapshots as Record<string, unknown>).filter(
+      (entry): entry is [string, Record<string, unknown>] =>
+        Boolean(entry[1]) && typeof entry[1] === 'object' && !Array.isArray(entry[1])
+    );
+    if (entries.length === 0) return raw;
+
+    const preferred =
+      entries.find(([key]) => key === 'premium_interactions') ??
+      entries.find(([key]) => key === 'chat') ??
+      entries[0];
+    const snapshot = preferred[1];
+    const entitlement = snapshot.entitlementRequests;
+    const unlimited = snapshot.isUnlimitedEntitlement === true || entitlement === -1;
+
+    return {
+      ...raw,
+      used: snapshot.usedRequests,
+      included: unlimited ? undefined : entitlement,
+      percentageRemaining: snapshot.remainingPercentage,
+      periodEnd: snapshot.resetDate,
+    };
+  }
+
   private normalizeQuota(raw: Record<string, unknown>): CopilotQuotaStatus {
-    const used = this.readNumber(raw, ['used', 'consumed', 'usage', 'quotaUsed', 'totalUsed']);
-    const included = this.readNumber(raw, [
+    const flattened = this.flattenV2QuotaSnapshot(raw);
+    const used = this.readNumber(flattened, [
+      'used',
+      'consumed',
+      'usage',
+      'quotaUsed',
+      'totalUsed',
+    ]);
+    const included = this.readNumber(flattened, [
       'included',
       'limit',
       'quota',
@@ -503,27 +565,34 @@ export class CopilotService {
       typeof included === 'number' && typeof used === 'number'
         ? Math.max(included - used, 0)
         : null;
-    const remaining = this.readNumber(raw, ['remaining', 'left', 'available']) ?? computedRemaining;
+    const remaining =
+      this.readNumber(flattened, ['remaining', 'left', 'available']) ?? computedRemaining;
 
     const computedPercentageUsed =
       typeof included === 'number' && included > 0 && typeof used === 'number'
         ? Math.min(100, (used / included) * 100)
         : null;
     const percentageUsed =
-      this.readNumber(raw, ['percentageUsed', 'usedPercent', 'percentUsed']) ??
+      this.readNumber(flattened, ['percentageUsed', 'usedPercent', 'percentUsed']) ??
       computedPercentageUsed;
     const percentageRemaining =
-      this.readNumber(raw, ['percentageRemaining', 'remainingPercent', 'percentRemaining']) ??
+      this.readNumber(flattened, ['percentageRemaining', 'remainingPercent', 'percentRemaining']) ??
       (typeof percentageUsed === 'number' ? Math.max(0, 100 - percentageUsed) : null);
+    const effectivePercentageUsed =
+      typeof percentageUsed === 'number'
+        ? percentageUsed
+        : typeof percentageRemaining === 'number'
+          ? Math.max(0, 100 - percentageRemaining)
+          : null;
 
     return {
       used,
       included,
       remaining,
-      percentageUsed,
+      percentageUsed: effectivePercentageUsed,
       percentageRemaining,
-      periodStart: this.readString(raw, ['periodStart', 'startAt', 'windowStart']),
-      periodEnd: this.readString(raw, ['periodEnd', 'endAt', 'windowEnd']),
+      periodStart: this.readString(flattened, ['periodStart', 'startAt', 'windowStart']),
+      periodEnd: this.readString(flattened, ['periodEnd', 'endAt', 'windowEnd']),
       raw,
     };
   }
@@ -586,28 +655,25 @@ export class CopilotService {
       explainTradeoffs
     );
 
-    // Build session config - use unknown to allow SDK-specific extensions
-    const sessionConfig: unknown = {
+    const sessionConfig: CreateSessionOptions = {
       sessionId,
       model: model || typeConfig.defaultModel,
-      streaming: true,
-      customAgents: agentConfig ? [agentConfig] : undefined,
+      events: { streaming: true },
+      agents: agentConfig ? { definitions: [agentConfig] } : undefined,
       systemMessage: customizedSystemMessage,
-      tools,
-      mcpServers,
-      onPermissionRequest: approveAll,
-      ...(reasoningEffort ? { reasoningEffort } : {}),
+      tools: tools ? { definitions: tools } : undefined,
+      mcp: mcpServers ? { servers: mcpServers } : undefined,
+      permissions: { onRequest: approveAll },
+      inference: reasoningEffort ? { reasoningEffort } : undefined,
     };
 
-    const session = await this.client.createSession(
-      sessionConfig as Parameters<CopilotClient['createSession']>[0]
-    );
+    const session = await this.client.createSession(sessionConfig);
 
     this.sessions.set(sessionId, { sessionId, session, type });
   }
 
   /**
-   * Build customized system message with Copilot SDK v0.2.x customize mode.
+   * Build customized system message with Copilot SDK v2 customize mode.
    * This allows surgical modifications to specific sections without replacing the entire prompt.
    */
   private buildCustomizedSystemMessage(
@@ -615,7 +681,7 @@ export class CopilotService {
     systemPrompt?: string,
     tone?: string,
     explainTradeoffs?: boolean
-  ): unknown {
+  ): SystemMessageConfig {
     // If legacy systemPrompt provided, use it as base content (for backward compatibility)
     if (systemPrompt) {
       return { content: systemPrompt };
@@ -760,18 +826,13 @@ export class CopilotService {
     // First, try to resume existing session
     try {
       const session = await this.client.resumeSession(sessionId, {
-        onPermissionRequest: approveAll,
+        permissions: { onRequest: approveAll },
       });
       // Try to get type from DB, fallback to 'general'
       const dbSession = this.sessionService.getSession(sessionId);
-      const sessionWithSetModel = session as unknown as {
-        setModel?: (model: string, options?: { reasoningEffort?: string }) => Promise<void>;
-      };
-      if (dbSession?.reasoningEffort && sessionWithSetModel.setModel) {
+      if (dbSession?.reasoningEffort) {
         try {
-          await sessionWithSetModel.setModel(dbSession.model, {
-            reasoningEffort: dbSession.reasoningEffort,
-          });
+          await this.switchSdkSessionModel(session, dbSession.model, dbSession.reasoningEffort);
         } catch (error) {
           console.warn(
             `[CopilotService] Failed to apply reasoning effort when resuming session ${sessionId}:`,
@@ -853,7 +914,7 @@ export class CopilotService {
         });
 
         // Send message - no systemMessage override to preserve Copilot's intelligence
-        // The customAgents from session creation provide the persona/expertise
+        // The configured agents from session creation provide the persona/expertise
         const response = await copilotSession.session.sendAndWait({ prompt: fullPrompt });
         console.log(`[CopilotService] Received response for session ${sessionId}`);
         console.log('[CopilotService] Response payload:', response?.data);
@@ -917,7 +978,7 @@ export class CopilotService {
     }
 
     // Send message with attachments if provided
-    // The customAgents from session creation provide the persona/expertise
+    // The configured agents from session creation provide the persona/expertise
     await copilotSession.session.send({
       prompt: fullPrompt,
       attachments,

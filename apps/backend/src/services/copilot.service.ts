@@ -362,6 +362,36 @@ export class CopilotService {
     }
   }
 
+  private async switchSdkSessionModel(
+    session: NonNullable<CopilotSession['session']>,
+    model: string,
+    reasoningEffort?: 'none' | 'low' | 'medium' | 'high'
+  ): Promise<void> {
+    const options = reasoningEffort ? { reasoningEffort } : undefined;
+    let result = await session.switchModel(model, options);
+
+    if (result.status === 'confirmation_required') {
+      console.log(
+        '[CopilotService] Model switch requires compaction; compacting to preserve context'
+      );
+      result = await session.switchModel(model, {
+        ...options,
+        compactionDecision: 'compact',
+      });
+    }
+
+    if (result.status === 'confirmation_required' || result.status === 'cancelled') {
+      throw new Error(result.message || `Model switch was not applied (status: ${result.status})`);
+    }
+
+    if (result.persistenceError) {
+      console.warn(
+        '[CopilotService] Model switch applied but persistence reported an error:',
+        result.persistenceError
+      );
+    }
+  }
+
   async switchSessionModel(
     sessionId: string,
     type: SessionType,
@@ -372,25 +402,19 @@ export class CopilotService {
     const existing = this.sessions.get(sessionId);
     const persistedSession = this.sessionService.getSession(sessionId);
 
-    // If session exists and supports setModel (SDK v0.2.x+), use it for seamless model switching
+    // Prefer the SDK's in-place model switch so the Copilot conversation survives the change.
     if (existing?.session && !this.mockMode) {
       try {
-        const session = existing.session as unknown as {
-          setModel?: (model: string, options?: { reasoningEffort?: string }) => Promise<void>;
-        };
+        console.log(`[CopilotService] Switching model for session ${sessionId} to ${model}`);
+        await this.switchSdkSessionModel(existing.session, model, reasoningEffort);
 
-        if (session.setModel) {
-          console.log(`[CopilotService] Switching model for session ${sessionId} to ${model}`);
-          await session.setModel(model, reasoningEffort ? { reasoningEffort } : undefined);
-
-          // Update stored session info
-          this.sessions.set(sessionId, { ...existing, type });
-          console.log(`[CopilotService] Model switched successfully for session ${sessionId}`);
-          return;
-        }
+        // Update stored session info
+        this.sessions.set(sessionId, { ...existing, type });
+        console.log(`[CopilotService] Model switched successfully for session ${sessionId}`);
+        return;
       } catch (error) {
         console.warn(
-          `[CopilotService] setModel failed for session ${sessionId}, falling back to recreate:`,
+          `[CopilotService] switchModel failed for session ${sessionId}, falling back to recreate:`,
           error
         );
         // Fall through to recreate session
@@ -806,14 +830,9 @@ export class CopilotService {
       });
       // Try to get type from DB, fallback to 'general'
       const dbSession = this.sessionService.getSession(sessionId);
-      const sessionWithSetModel = session as unknown as {
-        setModel?: (model: string, options?: { reasoningEffort?: string }) => Promise<void>;
-      };
-      if (dbSession?.reasoningEffort && sessionWithSetModel.setModel) {
+      if (dbSession?.reasoningEffort) {
         try {
-          await sessionWithSetModel.setModel(dbSession.model, {
-            reasoningEffort: dbSession.reasoningEffort,
-          });
+          await this.switchSdkSessionModel(session, dbSession.model, dbSession.reasoningEffort);
         } catch (error) {
           console.warn(
             `[CopilotService] Failed to apply reasoning effort when resuming session ${sessionId}:`,

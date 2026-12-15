@@ -156,16 +156,16 @@ function setupContextMenus() {
     chrome.contextMenus.create({
       id: 'devmentorai-tone',
       parentId: 'devmentorai-parent',
-      title: '🎨 Rewrite with tone...',
+      title: 'Rewrite with tone...',
       contexts: ['selection'],
     });
 
     const tones = [
-      { id: 'formal', title: '👔 Formal' },
-      { id: 'casual', title: '😊 Casual' },
-      { id: 'technical', title: '⚙️ Technical' },
-      { id: 'friendly', title: '🤝 Friendly' },
-      { id: 'professional', title: '💼 Professional' },
+      { id: 'formal', title: 'Formal' },
+      { id: 'casual', title: 'Casual' },
+      { id: 'technical', title: 'Technical' },
+      { id: 'friendly', title: 'Friendly' },
+      { id: 'professional', title: 'Professional' },
     ];
 
     for (const tone of tones) {

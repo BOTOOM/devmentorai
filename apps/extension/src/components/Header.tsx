@@ -64,100 +64,72 @@ export function Header({
   };
 
   const status = statusConfig[connectionStatus];
-  const StatusIcon = status.icon;
   const quotaLabel = formatQuota(quotaStatus);
   const accountName = authStatus?.login || 'copilot-user';
   const loginLabel = authStatus?.isAuthenticated ? `@${accountName}` : 'Copilot login required';
 
   return (
-    <header className="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 gap-3">
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xl font-bold bg-linear-to-r from-primary-600 to-primary-400 bg-clip-text text-transparent">
-            DevMentorAI
+    <header className="flex h-12 items-center justify-between gap-2 border-b border-gray-200 bg-white px-3 dark:border-gray-700 dark:bg-gray-800">
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-xs font-black text-white">
+          DM
+        </div>
+        <span className="truncate text-sm font-semibold text-gray-900 dark:text-white">
+          DevMentorAI
+        </span>
+        <span
+          className={cn('h-2 w-2 shrink-0 rounded-full', status.dotClassName)}
+          title={status.text}
+          role="img"
+          aria-label={status.text}
+        />
+
+        {connectionStatus === 'connected' && authStatus && (
+          <span
+            className={cn(
+              'inline-flex h-6 max-w-24 items-center gap-1 truncate rounded-full border px-1.5 text-[10px] font-medium',
+              authStatus.isAuthenticated
+                ? 'border-green-200 bg-green-50 text-green-700 dark:border-green-700/50 dark:bg-green-900/20 dark:text-green-300'
+                : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-300'
+            )}
+            title={`${loginLabel}${quotaLabel ? ` · Quota ${quotaLabel}` : ''}`}
+          >
+            <User className="h-3 w-3 shrink-0" />
+            <span className="truncate">
+              {authStatus.isAuthenticated ? (quotaLabel?.split(' ')[0] ?? 'OK') : 'Login'}
+            </span>
           </span>
-        </div>
-
-        <div className="flex items-center gap-1.5 text-xs shrink-0">
-          <span className={cn('w-2 h-2 rounded-full', status.dotClassName)} />
-          <StatusIcon className={cn('w-3.5 h-3.5', status.className)} />
-        </div>
-
-        {connectionStatus === 'connected' && (
-          <div className="flex items-center gap-1.5 min-w-0">
-            {authStatus?.isAuthenticated ? (
-              <div className="relative group">
-                <button
-                  type="button"
-                  className="inline-flex items-center justify-center w-6 h-6 rounded-full border border-green-200 bg-green-50 text-green-700 dark:border-green-700/50 dark:bg-green-900/20 dark:text-green-300"
-                  title={loginLabel}
-                  aria-label={`Copilot account ${loginLabel}`}
-                >
-                  <User className="w-3.5 h-3.5" />
-                </button>
-
-                <span className="pointer-events-none absolute left-1/2 top-full z-10 mt-1 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-md border border-gray-200 bg-white px-2 py-1 text-[10px] font-medium text-gray-700 opacity-0 shadow-xs transition-all group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
-                  {loginLabel}
-                </span>
-              </div>
-            ) : (
-              <span
-                className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium border whitespace-nowrap max-w-[120px] truncate border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-300"
-                title={authStatus?.reason || loginLabel}
-              >
-                {loginLabel}
-              </span>
-            )}
-
-            {quotaLabel && (
-              <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium border border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-700/50 dark:bg-blue-900/20 dark:text-blue-300 whitespace-nowrap max-w-[110px] truncate">
-                Quota {quotaLabel}
-              </span>
-            )}
-          </div>
         )}
       </div>
 
       <div className="flex items-center gap-1">
-        {/* D.1 - View current page 
-        {/*<button
-          onClick={onViewPage}
-          className="p-1.5 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-          title="View current page"
-        >
-          <Globe className="w-4.5 h-4.5" />
-        </button>*/}
-
-        {/* D.2 - Help */}
-
         <button
           type="button"
           onClick={onNewSession}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors"
-          aria-label="New session"
+          className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white transition-colors hover:bg-primary-700"
+          aria-label={chrome.i18n.getMessage('btn_new_session') || 'New session'}
           title={chrome.i18n.getMessage('btn_new_session') || 'New session'}
         >
-          <Plus className="w-4 h-4" />
-          <span className="hidden sm:inline">
-            {chrome.i18n.getMessage('btn_new_session') || 'New'}
-          </span>
+          <Plus className="h-4 w-4" />
         </button>
 
         <button
           type="button"
           onClick={onOpenSettings}
-          className="p-1.5 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          aria-label="Settings"
           title="Settings"
         >
-          <Settings className="w-5 h-5" />
+          <Settings className="h-4 w-4" />
         </button>
         <button
           type="button"
           onClick={onOpenHelp}
-          className="p-1.5 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+          aria-label="Help & shortcuts"
           title="Help & shortcuts"
         >
-          <HelpCircle className="w-4.5 h-4.5" />
+          <HelpCircle className="h-4 w-4" />
         </button>
       </div>
     </header>

@@ -6,7 +6,7 @@
  */
 
 import type { ImageSource } from '@devmentorai/shared';
-import { Image as ImageIcon, Loader2, X } from 'lucide-react';
+import { Camera, ClipboardPaste, FileInput, Image as ImageIcon, Loader2, X } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 interface ImageThumbnailProps {
@@ -38,10 +38,10 @@ const sizeClasses = {
   lg: 'w-20 h-20',
 };
 
-const sourceLabels: Record<ImageSource, string> = {
-  screenshot: '📷',
-  paste: '📋',
-  drop: '📁',
+const sourceIcons: Record<ImageSource, typeof Camera> = {
+  screenshot: Camera,
+  paste: ClipboardPaste,
+  drop: FileInput,
 };
 
 export function ImageThumbnail({
@@ -56,6 +56,8 @@ export function ImageThumbnail({
   isDraft = false,
   className,
 }: ImageThumbnailProps) {
+  const SourceIcon = source ? sourceIcons[source] : null;
+
   const handleRemoveClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -122,10 +124,10 @@ export function ImageThumbnail({
       {/* Source badge */}
       {source && !isLoading && (
         <div
-          className="absolute bottom-0.5 left-0.5 text-[10px] bg-black/60 text-white px-1 rounded-sm pointer-events-none"
+          className="pointer-events-none absolute bottom-0.5 left-0.5 flex h-4 w-4 items-center justify-center rounded-md bg-black/60 text-white"
           title={`Source: ${source}`}
         >
-          {sourceLabels[source]}
+          {SourceIcon ? <SourceIcon className="h-2.5 w-2.5" /> : null}
         </div>
       )}
 

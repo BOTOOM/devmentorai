@@ -447,6 +447,13 @@ export function SidePanel() {
         activeSessionId={activeSession?.id}
         onSelectSession={selectSession}
         onDeleteSession={deleteSession}
+        onChangeModel={canChangeSessionModel ? handleChangeSessionModel : undefined}
+        canChangeModel={
+          canChangeSessionModel &&
+          connectionStatus === 'connected' &&
+          !isStreaming &&
+          !isChangingModel
+        }
       />
 
       <ChatView
@@ -456,7 +463,6 @@ export function SidePanel() {
         isSending={isSending}
         onSendMessage={handleSendMessage}
         onAbort={abortMessage}
-        onChangeModel={canChangeSessionModel ? handleChangeSessionModel : undefined}
         disabled={connectionStatus !== 'connected' || isChangingModel}
         pendingText={pendingAction?.action === 'chat' ? pendingAction.selectedText : undefined}
         // Context-aware mode props
@@ -468,7 +474,6 @@ export function SidePanel() {
         errorCount={errorCount}
         // Image attachment props
         imageAttachmentsEnabled={settings.imageAttachmentsEnabled}
-        screenshotBehavior={settings.screenshotBehavior}
         onCaptureScreenshot={handleCaptureScreenshot}
         onRegisterAddImage={(fn) => {
           addImageToChatRef.current = fn;

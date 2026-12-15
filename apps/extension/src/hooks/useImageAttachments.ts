@@ -103,7 +103,14 @@ function readFileAsDataUrl(file: File): Promise<string> {
 export function useImageAttachments(): UseImageAttachmentsResult {
   const [images, setImages] = useState<DraftImage[]>([]);
   const [lastError, setLastError] = useState<string | null>(null);
+  const imagesRef = useRef<DraftImage[]>([]);
   const processingRef = useRef(false);
+
+  const updateImages = useCallback((updater: (previous: DraftImage[]) => DraftImage[]) => {
+    const next = updater(imagesRef.current);
+    imagesRef.current = next;
+    setImages(next);
+  }, []);
 
   const isAtLimit = images.length >= IMAGE_CONSTANTS.MAX_IMAGES_PER_MESSAGE;
   const remainingSlots = IMAGE_CONSTANTS.MAX_IMAGES_PER_MESSAGE - images.length;
@@ -119,7 +126,7 @@ export function useImageAttachments(): UseImageAttachmentsResult {
 
       try {
         // Check limit
-        if (images.length >= IMAGE_CONSTANTS.MAX_IMAGES_PER_MESSAGE) {
+        if (imagesRef.current.length >= IMAGE_CONSTANTS.MAX_IMAGES_PER_MESSAGE) {
           setLastError(`Maximum ${IMAGE_CONSTANTS.MAX_IMAGES_PER_MESSAGE} images allowed`);
           return false;
         }
@@ -158,7 +165,7 @@ export function useImageAttachments(): UseImageAttachmentsResult {
           dataUrl,
         };
 
-        setImages((prev) => [...prev, newImage]);
+        updateImages((prev) => [...prev, newImage]);
         setLastError(null);
         return true;
       } catch (error) {
@@ -169,7 +176,7 @@ export function useImageAttachments(): UseImageAttachmentsResult {
         processingRef.current = false;
       }
     },
-    [images.length]
+    [updateImages]
   );
 
   /**
@@ -179,6 +186,11 @@ export function useImageAttachments(): UseImageAttachmentsResult {
     async (file: File, source: ImageSource): Promise<boolean> => {
       try {
         // Quick validation before reading
+        if (imagesRef.current.length >= IMAGE_CONSTANTS.MAX_IMAGES_PER_MESSAGE) {
+          setLastError(`Maximum ${IMAGE_CONSTANTS.MAX_IMAGES_PER_MESSAGE} images allowed`);
+          return false;
+        }
+
         if (!isSupportedMimeType(file.type)) {
           setLastError(`Unsupported file type: ${file.type}`);
           return false;
@@ -204,17 +216,20 @@ export function useImageAttachments(): UseImageAttachmentsResult {
   /**
    * Remove an image by ID
    */
-  const removeImage = useCallback((id: string) => {
-    setImages((prev) => prev.filter((img) => img.id !== id));
-  }, []);
+  const removeImage = useCallback(
+    (id: string) => {
+      updateImages((prev) => prev.filter((img) => img.id !== id));
+    },
+    [updateImages]
+  );
 
   /**
    * Clear all images
    */
   const clearImages = useCallback(() => {
-    setImages([]);
+    updateImages(() => []);
     setLastError(null);
-  }, []);
+  }, [updateImages]);
 
   /**
    * Get images formatted for sending to backend
@@ -281,7 +296,7 @@ export function useImageAttachments(): UseImageAttachmentsResult {
           console.log('[useImageAttachments] addImageFromFile result:', success);
           if (success) addedAny = true;
           // Stop if we hit the limit
-          if (images.length + (addedAny ? 1 : 0) >= IMAGE_CONSTANTS.MAX_IMAGES_PER_MESSAGE) {
+          if (imagesRef.current.length >= IMAGE_CONSTANTS.MAX_IMAGES_PER_MESSAGE) {
             break;
           }
         }
@@ -289,7 +304,7 @@ export function useImageAttachments(): UseImageAttachmentsResult {
 
       return addedAny;
     },
-    [addImageFromFile, images.length]
+    [addImageFromFile]
   );
 
   /**

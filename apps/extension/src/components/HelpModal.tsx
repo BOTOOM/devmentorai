@@ -1,4 +1,19 @@
-import { Globe, HelpCircle, MessageCircle, Palette, X } from 'lucide-react';
+import {
+  Bot,
+  Check,
+  Code,
+  FileText,
+  Globe,
+  HelpCircle,
+  Languages,
+  Lightbulb,
+  MessageCircle,
+  Palette,
+  PenLine,
+  SlidersHorizontal,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { EXTENSION_VERSION } from '../version.js';
 
 interface HelpModalProps {
@@ -17,24 +32,24 @@ export function HelpModal({ onClose }: Readonly<HelpModalProps>) {
       />
 
       {/* Modal */}
-      <div className="relative w-full max-w-lg bg-white dark:bg-gray-800 rounded-xl shadow-xl max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-lg bg-white dark:bg-gray-800 flex max-h-[90vh] flex-col overflow-hidden rounded-2xl shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 sticky top-0 bg-white dark:bg-gray-800">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700 sticky top-0 bg-white dark:bg-gray-800">
+          <div className="flex items-center gap-2 rounded-lg bg-gray-50 px-2 py-1.5 dark:bg-gray-700/50">
             <HelpCircle className="w-5 h-5 text-primary-600" />
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Help</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-sm transition-colors"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-200"
           >
-            <X className="w-5 h-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-6">
+        <div className="flex-1 space-y-6 overflow-y-auto p-5">
           {/* Quick Overview */}
           <section>
             <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
@@ -56,7 +71,9 @@ export function HelpModal({ onClose }: Readonly<HelpModalProps>) {
             </h3>
             <div className="space-y-2 text-sm">
               <div className="flex items-start gap-2">
-                <span className="text-lg">🔧</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-devops text-white">
+                  <Wrench className="h-3.5 w-3.5" />
+                </span>
                 <div>
                   <strong className="text-gray-900 dark:text-white">DevOps Mentor:</strong>
                   <span className="text-gray-600 dark:text-gray-400">
@@ -66,7 +83,9 @@ export function HelpModal({ onClose }: Readonly<HelpModalProps>) {
                 </div>
               </div>
               <div className="flex items-start gap-2">
-                <span className="text-lg">✍️</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-writing text-white">
+                  <PenLine className="h-3.5 w-3.5" />
+                </span>
                 <div>
                   <strong className="text-gray-900 dark:text-white">Writing Assistant:</strong>
                   <span className="text-gray-600 dark:text-gray-400">
@@ -76,7 +95,9 @@ export function HelpModal({ onClose }: Readonly<HelpModalProps>) {
                 </div>
               </div>
               <div className="flex items-start gap-2">
-                <span className="text-lg">💻</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-development text-white">
+                  <Code className="h-3.5 w-3.5" />
+                </span>
                 <div>
                   <strong className="text-gray-900 dark:text-white">Development Helper:</strong>
                   <span className="text-gray-600 dark:text-gray-400">
@@ -86,7 +107,9 @@ export function HelpModal({ onClose }: Readonly<HelpModalProps>) {
                 </div>
               </div>
               <div className="flex items-start gap-2">
-                <span className="text-lg">🤖</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary-500 text-white">
+                  <Bot className="h-3.5 w-3.5" />
+                </span>
                 <div>
                   <strong className="text-gray-900 dark:text-white">General Assistant:</strong>
                   <span className="text-gray-600 dark:text-gray-400">
@@ -138,28 +161,28 @@ export function HelpModal({ onClose }: Readonly<HelpModalProps>) {
               Select text on any webpage to see quick actions:
             </p>
             <div className="grid grid-cols-2 gap-2 text-sm">
-              <div className="flex items-center gap-2">
-                <span>💡</span>
+              <div className="flex items-center gap-2 rounded-lg bg-gray-50 px-2 py-1.5 dark:bg-gray-700/50">
+                <Lightbulb className="h-3.5 w-3.5 text-primary-500" />
                 <span className="text-gray-600 dark:text-gray-400">Explain</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span>🌐</span>
+              <div className="flex items-center gap-2 rounded-lg bg-gray-50 px-2 py-1.5 dark:bg-gray-700/50">
+                <Languages className="h-3.5 w-3.5 text-primary-500" />
                 <span className="text-gray-600 dark:text-gray-400">Translate</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span>✏️</span>
+              <div className="flex items-center gap-2 rounded-lg bg-gray-50 px-2 py-1.5 dark:bg-gray-700/50">
+                <PenLine className="h-3.5 w-3.5 text-primary-500" />
                 <span className="text-gray-600 dark:text-gray-400">Rewrite</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span>📝</span>
+              <div className="flex items-center gap-2 rounded-lg bg-gray-50 px-2 py-1.5 dark:bg-gray-700/50">
+                <Check className="h-3.5 w-3.5 text-primary-500" />
                 <span className="text-gray-600 dark:text-gray-400">Fix Grammar</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span>📄</span>
+              <div className="flex items-center gap-2 rounded-lg bg-gray-50 px-2 py-1.5 dark:bg-gray-700/50">
+                <FileText className="h-3.5 w-3.5 text-primary-500" />
                 <span className="text-gray-600 dark:text-gray-400">Summarize</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span>🎨</span>
+              <div className="flex items-center gap-2 rounded-lg bg-gray-50 px-2 py-1.5 dark:bg-gray-700/50">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-primary-500" />
                 <span className="text-gray-600 dark:text-gray-400">Change Tone</span>
               </div>
             </div>

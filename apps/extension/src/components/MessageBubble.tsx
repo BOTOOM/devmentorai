@@ -77,17 +77,17 @@ export function MessageBubble({ message, onReplaceText }: Readonly<MessageBubble
 
   return (
     <>
-      <div className={cn('flex gap-3', isUser ? 'flex-row-reverse' : 'flex-row')}>
+      <div className={cn('group flex gap-2', isUser ? 'flex-row-reverse' : 'flex-row')}>
         {/* Avatar */}
         <div
           className={cn(
-            'shrink-0 w-8 h-8 rounded-full flex items-center justify-center',
+            'shrink-0 w-6 h-6 rounded-lg flex items-center justify-center',
             isUser
               ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400'
               : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
           )}
         >
-          {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+          {isUser ? <User className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
         </div>
 
         {/* Message content */}
@@ -103,7 +103,9 @@ export function MessageBubble({ message, onReplaceText }: Readonly<MessageBubble
           )}
 
           {/* Bubble */}
-          <div className={cn('px-4 py-2.5 rounded-2xl min-w-0 max-w-full', bubbleClassName)}>
+          <div
+            className={cn('px-3 py-2 rounded-2xl min-w-0 max-w-full shadow-xs', bubbleClassName)}
+          >
             {/* Image attachments */}
             {hasImages && (
               <div
@@ -160,37 +162,37 @@ export function MessageBubble({ message, onReplaceText }: Readonly<MessageBubble
 
           {/* D.3, D.4 - Action buttons for copy/replace */}
           {!isUser && message.content && (
-            <div className="flex items-center gap-1 mt-1">
+            <div className="mt-1 flex h-6 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
               <button
                 type="button"
                 onClick={handleCopy}
-                className="flex items-center gap-1 px-2 py-1 text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-sm transition-colors"
-                title="Copy to clipboard"
+                className="flex h-6 w-6 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                title={copied ? 'Copied' : 'Copy to clipboard'}
+                aria-label={copied ? 'Copied' : 'Copy to clipboard'}
               >
                 {copied ? (
-                  <Check className="w-3 h-3 text-green-500" />
+                  <Check className="w-3.5 h-3.5 text-green-500" />
                 ) : (
-                  <Copy className="w-3 h-3" />
+                  <Copy className="w-3.5 h-3.5" />
                 )}
-                <span>{copied ? 'Copied!' : 'Copy'}</span>
               </button>
 
               {isReplaceableAction && onReplaceText && (
                 <button
                   type="button"
                   onClick={handleReplace}
-                  className="flex items-center gap-1 px-2 py-1 text-xs text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-sm transition-colors"
+                  className="flex h-6 w-6 items-center justify-center rounded-lg text-primary-600 transition-colors hover:bg-primary-50 hover:text-primary-700 dark:text-primary-400 dark:hover:bg-primary-900/20 dark:hover:text-primary-300"
                   title="Replace original text"
+                  aria-label="Replace original text"
                 >
-                  <Replace className="w-3 h-3" />
-                  <span>Replace</span>
+                  <Replace className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
           )}
 
           {/* Timestamp */}
-          <span className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+          <span className="mt-0.5 text-[10px] text-gray-400 dark:text-gray-500">
             {formatTime(message.timestamp)}
           </span>
 

@@ -104,7 +104,7 @@ export function PageContextModal({ onClose, onUseInChat }: Readonly<PageContextM
               <button
                 type="button"
                 onClick={() => copyToClipboard(pageContext.url)}
-                className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-sm hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-200"
                 title="Copy URL"
               >
                 {copied ? (
@@ -117,7 +117,7 @@ export function PageContextModal({ onClose, onUseInChat }: Readonly<PageContextM
                 href={pageContext.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-sm hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-200"
                 title="Open in new tab"
               >
                 <ExternalLink className="w-4 h-4" />
@@ -132,7 +132,7 @@ export function PageContextModal({ onClose, onUseInChat }: Readonly<PageContextM
             <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
               Selected Text ({pageContext.selectedText.length} chars)
             </p>
-            <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+            <div className="rounded-xl border bg-gray-50 p-3 dark:bg-gray-900 border-gray-200 dark:border-gray-700">
               <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap line-clamp-4">
                 {pageContext.selectedText}
               </p>
@@ -160,9 +160,9 @@ export function PageContextModal({ onClose, onUseInChat }: Readonly<PageContextM
       />
 
       {/* Modal */}
-      <div className="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-xl shadow-xl max-h-[80vh] overflow-hidden">
+      <div className="relative w-full max-w-md bg-white dark:bg-gray-800 max-h-[80vh] overflow-hidden rounded-2xl shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-2">
             <Globe className="w-5 h-5 text-primary-600" />
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Current Page</h2>
@@ -170,29 +170,25 @@ export function PageContextModal({ onClose, onUseInChat }: Readonly<PageContextM
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-sm transition-colors"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-200"
           >
-            <X className="w-5 h-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-4 overflow-y-auto max-h-[60vh]">{content}</div>
+        <div className="max-h-[60vh] space-y-4 overflow-y-auto p-5">{content}</div>
 
         {/* Actions */}
-        <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
-          >
+        <div className="px-5 py-3.5 border-t border-gray-200 dark:border-gray-700 flex gap-3">
+          <button type="button" onClick={onClose} className="btn-secondary flex-1">
             Close
           </button>
           <button
             type="button"
             onClick={handleUseInChat}
             disabled={!pageContext}
-            className="flex-1 px-4 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
+            className="btn-primary flex-1 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Use in Chat
           </button>

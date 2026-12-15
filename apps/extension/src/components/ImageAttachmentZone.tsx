@@ -6,7 +6,7 @@
  */
 
 import { IMAGE_CONSTANTS } from '@devmentorai/shared';
-import { AlertCircle, Camera, ImagePlus, X } from 'lucide-react';
+import { AlertCircle, ImagePlus, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DraftImage } from '../hooks/useImageAttachments';
 import { cn } from '../lib/utils';
@@ -30,12 +30,6 @@ interface ImageAttachmentZoneProps {
   onClearError: () => void;
   /** Whether attachments are enabled */
   enabled?: boolean;
-  /** Callback to capture screenshot */
-  onCaptureScreenshot?: (mode: 'visible') => void;
-  /** Whether screenshot capture is in progress */
-  isCapturingScreenshot?: boolean;
-  /** Whether screenshot button should be shown */
-  showScreenshotButton?: boolean;
 }
 
 export function ImageAttachmentZone({
@@ -47,9 +41,6 @@ export function ImageAttachmentZone({
   error,
   onClearError,
   enabled = true,
-  onCaptureScreenshot,
-  isCapturingScreenshot = false,
-  showScreenshotButton = false,
 }: Readonly<ImageAttachmentZoneProps>) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -213,29 +204,6 @@ export function ImageAttachmentZone({
                   <ImagePlus className="w-5 h-5 mb-0.5" />
                   <span>+{remainingSlots}</span>
                 </div>
-              )}
-
-              {/* Screenshot buttons */}
-              {showScreenshotButton && onCaptureScreenshot && !isAtLimit && (
-                <button
-                  type="button"
-                  onClick={() => onCaptureScreenshot('visible')}
-                  disabled={isCapturingScreenshot}
-                  className={cn(
-                    'w-16 h-16 rounded-lg border-2',
-                    'border-gray-300 dark:border-gray-600 hover:border-primary-400 dark:hover:border-primary-500',
-                    'flex flex-col items-center justify-center',
-                    'text-gray-500 dark:text-gray-400 hover:text-primary-500 text-xs',
-                    'transition-colors',
-                    isCapturingScreenshot && 'opacity-50 cursor-not-allowed'
-                  )}
-                  title="Capture visible screen"
-                >
-                  <Camera
-                    className={cn('w-5 h-5 mb-0.5', isCapturingScreenshot && 'animate-pulse')}
-                  />
-                  <span>Screen</span>
-                </button>
               )}
             </div>
           )}

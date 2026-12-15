@@ -83,6 +83,7 @@ export function ChatView({
     isAtLimit,
     remainingSlots,
     addImage,
+    addImageFromFile,
     removeImage,
     clearImages,
     getImagesForSend,
@@ -224,17 +225,11 @@ export function ChatView({
       if (!files) return;
 
       for (const file of Array.from(files)) {
-        const reader = new FileReader();
-        reader.onload = async () => {
-          if (reader.result) {
-            await addImage(reader.result as string, 'drop');
-          }
-        };
-        reader.readAsDataURL(file);
+        await addImageFromFile(file, 'drop');
       }
     };
     fileInput.click();
-  }, [addImage]);
+  }, [addImageFromFile]);
 
   // Drag & drop state for form-level handling
   const [isDraggingOver, setIsDraggingOver] = useState(false);

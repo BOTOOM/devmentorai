@@ -443,7 +443,9 @@ function getStyles(): string {
   return `
     .popup {
       width: 380px;
-      max-height: 360px;
+      max-height: min(360px, calc(100vh - 20px));
+      display: flex;
+      flex-direction: column;
       background: rgba(255, 255, 255, 0.98);
       border-radius: 16px;
       box-shadow: 0 18px 48px rgba(15, 23, 42, 0.2), 0 4px 14px rgba(15, 23, 42, 0.1);
@@ -468,6 +470,7 @@ function getStyles(): string {
       border-bottom: 1px solid rgba(15, 23, 42, 0.07);
       cursor: grab;
       user-select: none;
+      flex-shrink: 0;
     }
 
     .header:active { cursor: grabbing; }
@@ -518,7 +521,8 @@ function getStyles(): string {
 
     .content {
       padding: 13px 15px;
-      max-height: 228px;
+      flex: 0 1 auto;
+      min-height: 0;
       overflow-y: auto;
       font-size: 13px;
       line-height: 1.55;
@@ -576,6 +580,7 @@ function getStyles(): string {
       padding: 9px 10px;
       border-top: 1px solid rgba(15, 23, 42, 0.07);
       background: rgba(248, 250, 252, 0.76);
+      flex-shrink: 0;
     }
 
     .action-btn {

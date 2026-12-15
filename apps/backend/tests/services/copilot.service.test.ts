@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3';
-import { CopilotClient } from '@github/copilot-sdk';
+import { CopilotClient } from '@microsoft/copilot-sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCopilotRuntimeEnv, CopilotService } from '../../src/services/copilot.service';
 import { SessionService } from '../../src/services/session.service';
@@ -12,8 +12,11 @@ type TestStreamEvent = {
 };
 
 // Mock the Copilot SDK
-vi.mock('@github/copilot-sdk', () => ({
+vi.mock('@microsoft/copilot-sdk', () => ({
   approveAll: vi.fn(),
+  RuntimeConnection: {
+    forSpawnedStdio: vi.fn((options?: unknown) => ({ type: 'spawned-stdio', options })),
+  },
   CopilotClient: vi.fn().mockImplementation(() => ({
     start: vi.fn().mockRejectedValue(new Error('Mock: Copilot CLI not available')),
     stop: vi.fn().mockResolvedValue([]),
@@ -93,7 +96,7 @@ describe('CopilotService', () => {
 
       const options = vi.mocked(CopilotClient).mock.calls[0]?.[0];
       expect(options).not.toHaveProperty('gitHubToken');
-      expect(options?.useLoggedInUser).toBe(true);
+      expect(options?.github?.useLoggedInUser).toBe(true);
     });
 
     it('surfaces sanitized initialization failures in auth status', async () => {
@@ -211,6 +214,60 @@ describe('CopilotService', () => {
     });
   });
 
+  describe('SDK v2 response normalization', () => {
+    it('normalizes v2 quota snapshots for the existing API shape', () => {
+      const serviceWithInternals = copilotService as unknown as {
+        normalizeQuota(raw: Record<string, unknown>): {
+          used: number | null;
+          included: number | null;
+          remaining: number | null;
+          percentageUsed: number | null;
+          percentageRemaining: number | null;
+          periodEnd?: string | null;
+        };
+      };
+
+      const quota = serviceWithInternals.normalizeQuota({
+        quotaSnapshots: {
+          premium_interactions: {
+            isUnlimitedEntitlement: false,
+            entitlementRequests: 300,
+            usedRequests: 45,
+            usageAllowedWithExhaustedQuota: false,
+            remainingPercentage: 85,
+            overage: 0,
+            overageAllowedWithExhaustedQuota: false,
+            resetDate: '2027-01-01T00:00:00Z',
+          },
+        },
+      });
+
+      expect(quota).toMatchObject({
+        used: 45,
+        included: 300,
+        remaining: 255,
+        percentageUsed: 15,
+        percentageRemaining: 85,
+        periodEnd: '2027-01-01T00:00:00Z',
+      });
+    });
+
+    it('uses v2 vendor metadata when deriving model providers', () => {
+      const serviceWithInternals = copilotService as unknown as {
+        normalizeModel(raw: Record<string, unknown>): { provider: string };
+      };
+
+      expect(
+        serviceWithInternals.normalizeModel({
+          id: 'claude-sonnet-4.5',
+          name: 'Claude Sonnet 4.5',
+          vendor: 'Anthropic',
+          provider: { id: 'copilot', kind: 'copilot', label: 'Copilot' },
+        }).provider
+      ).toBe('anthropic');
+    });
+  });
+
   describe('session management', () => {
     beforeEach(async () => {
       await copilotService.initialize();
@@ -280,7 +337,10 @@ describe('CopilotService', () => {
       );
 
       expect(createSession).toHaveBeenCalledWith(
-        expect.objectContaining({ model: 'gpt-6-luna', reasoningEffort: 'none' })
+        expect.objectContaining({
+          model: 'gpt-6-luna',
+          inference: { reasoningEffort: 'none' },
+        })
       );
       expect(sdkSession.setModel).toHaveBeenCalledWith('gpt-5.6-luna', {
         reasoningEffort: 'none',

@@ -172,14 +172,14 @@ devmentorai-server start --port 4000
 
 ### Copilot not connected
 
-The server requires GitHub Copilot CLI to be installed and authenticated. Without it, the server runs in **mock mode** with simulated responses.
+The server embeds the Copilot runtime through `@microsoft/copilot-sdk`; no separate runtime installation is required. It does still need Copilot authentication, for example through the Copilot CLI or GitHub CLI. Without it, the server runs in **mock mode** with simulated responses.
 
 ```bash
-# Install Copilot CLI (if not installed)
-npm install -g @github/copilot-cli
+# Install Copilot CLI for interactive login (if not installed)
+npm install -g @github/copilot
 
-# Authenticate
-github-copilot auth
+# Authenticate: start copilot, then run /login
+copilot
 ```
 
 ### Reset data

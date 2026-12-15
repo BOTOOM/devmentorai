@@ -51,7 +51,7 @@ DevMentorAI is a Chrome extension that provides AI-powered DevOps mentoring, wri
 │  └───────────┼────────────────────────┼─────────────────────┘  │
 │              │                        │                        │
 │  ┌───────────┴──────────┐  ┌─────────┴────────────────────┐   │
-│  │     SQLite DB        │  │   @github/copilot-sdk        │   │
+│  │     SQLite DB        │  │   @microsoft/copilot-sdk      │   │
 │  │  ~/.devmentorai/     │  │   - CopilotClient            │   │
 │  │  - sessions table    │  │   - createSession()          │   │
 │  │  - messages table    │  │   - Custom agents + Tools    │   │
@@ -68,9 +68,9 @@ DevMentorAI is a Chrome extension that provides AI-powered DevOps mentoring, wri
                │ JSON-RPC
                ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                     GitHub Copilot CLI                           │
-│  - Pre-installed by user                                         │
-│  - Authenticated via GitHub                                      │
+│                Embedded Copilot Runtime (1.0.127)                │
+│  - Started by @microsoft/copilot-sdk                             │
+│  - Uses the user's stored Copilot/GitHub authentication          │
 │  - Handles LLM communication                                     │
 │  - Manages tool execution                                        │
 └─────────────────────────────────────────────────────────────────┘
@@ -121,7 +121,7 @@ await service.initialize(); // Auto-detects available mode
 
 **Approach:**
 - Each session type (DevOps, Writing, Development) has a pre-configured agent
-- Agents are defined using the SDK's `customAgents` feature
+- Agents are defined using the SDK's `agents.definitions` feature
 - System prompts guide the AI's behavior and expertise
 - Users can also provide custom system prompts
 

@@ -37,6 +37,41 @@ const RECOMMENDED_DEFAULT_MODEL = 'gpt-5-mini';
 const GITHUB_COPILOT_ACCESS_PROVIDER = 'github-copilot';
 const MODEL_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
+export function resolveCopilotCliPath(): string | undefined {
+  try {
+    return fileURLToPath(import.meta.resolve('@github/copilot/npm-loader.js'));
+  } catch {
+    return undefined;
+  }
+}
+
+export function buildCopilotRuntimeEnv(
+  sourceEnv: NodeJS.ProcessEnv = process.env
+): Record<string, string | undefined> | undefined {
+  const token =
+    sourceEnv.COPILOT_GITHUB_TOKEN ||
+    sourceEnv.GITHUB_TOKEN ||
+    sourceEnv.GH_TOKEN ||
+    sourceEnv.COPILOT_TOKEN;
+
+  if (!token || sourceEnv.COPILOT_GITHUB_TOKEN === token) {
+    return undefined;
+  }
+
+  return {
+    ...sourceEnv,
+    COPILOT_GITHUB_TOKEN: token,
+  };
+}
+
+function publicInitializationError(error: string): string {
+  if (/protocol version mismatch/i.test(error)) {
+    return 'Copilot CLI/SDK protocol version mismatch. Install compatible versions.';
+  }
+
+  return 'Copilot runtime failed to start. Check the backend logs for details.';
+}
+
 interface ModelAvailabilityCacheEntry {
   models: ModelInfo[];
   default: string;
@@ -68,35 +103,45 @@ export class CopilotService {
   private readonly modelAvailabilityCache: Map<string, ModelAvailabilityCacheEntry> = new Map();
   private initialized = false;
   private mockMode = false;
+  private initializationError: string | null = null;
 
   constructor(private readonly sessionService: SessionService) {}
 
   async initialize(): Promise<void> {
+    this.initializationError = null;
+
     try {
-      let cliPath: string | undefined;
-      try {
-        cliPath = fileURLToPath(import.meta.resolve('@github/copilot/npm-loader.js'));
+      const cliPath = resolveCopilotCliPath();
+      if (cliPath) {
         console.log(`[CopilotService] Dynamically resolved Copilot CLI Path: ${cliPath}`);
-      } catch (err) {
-        console.warn(
-          '[CopilotService] Failed to resolve custom CLI path, falling back to default:',
-          err
-        );
+      } else {
+        console.warn('[CopilotService] Failed to resolve custom CLI path, falling back to default');
       }
 
       this.client = new CopilotClient({
-        gitHubToken: process.env.GITHUB_TOKEN || process.env.COPILOT_TOKEN || undefined,
+        // Let the runtime resolve standard env auth or stored login; explicit SDK tokens disable auto-login.
+        useLoggedInUser: true,
+        env: buildCopilotRuntimeEnv(),
         connection: cliPath ? RuntimeConnection.forStdio({ path: cliPath }) : undefined,
       });
       await this.client.start();
       this.initialized = true;
       console.log('[CopilotService] Initialized successfully');
     } catch (error) {
+      this.initializationError = error instanceof Error ? error.message : String(error);
       console.error('[CopilotService] Failed to initialize:', error);
       this.mockMode = true;
       this.initialized = true;
       console.warn('[CopilotService] Running in mock mode');
     }
+  }
+
+  getInitializationError(): string | null {
+    return this.initializationError;
+  }
+
+  getPublicInitializationError(): string | null {
+    return this.initializationError ? publicInitializationError(this.initializationError) : null;
   }
 
   isReady(): boolean {
@@ -109,16 +154,28 @@ export class CopilotService {
 
   async getAuthStatus(): Promise<CopilotAuthStatus> {
     if (this.mockMode || !this.client) {
+      const publicError = this.getPublicInitializationError();
+      const reason = publicError
+        ? `Copilot SDK unavailable: ${publicError}`
+        : 'Copilot SDK unavailable (mock mode)';
+
       return {
         isAuthenticated: false,
         login: null,
-        reason: 'Copilot SDK unavailable (mock mode)',
+        reason,
+        mockMode: true,
+        initializationError: publicError ?? undefined,
       };
     }
 
     try {
       const client = this.client as unknown as {
-        getAuthStatus?: () => Promise<{ isAuthenticated?: unknown; login?: unknown }>;
+        getAuthStatus?: () => Promise<{
+          isAuthenticated?: unknown;
+          login?: unknown;
+          authType?: unknown;
+          statusMessage?: unknown;
+        }>;
       };
 
       if (!client.getAuthStatus) {
@@ -130,9 +187,15 @@ export class CopilotService {
       }
 
       const auth = await client.getAuthStatus();
+      const statusMessage =
+        typeof auth?.statusMessage === 'string' ? auth.statusMessage : undefined;
+
       return {
         isAuthenticated: Boolean(auth?.isAuthenticated),
         login: typeof auth?.login === 'string' ? auth.login : null,
+        reason: statusMessage,
+        authType: typeof auth?.authType === 'string' ? auth.authType : undefined,
+        statusMessage,
       };
     } catch (error) {
       return {

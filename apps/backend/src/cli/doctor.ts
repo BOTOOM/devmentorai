@@ -3,11 +3,12 @@
  * Verifies system requirements and dependencies for DevMentorAI server.
  */
 
-import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import { DEFAULT_CONFIG } from '@devmentorai/shared';
+import { CopilotClient, RuntimeConnection } from '@github/copilot-sdk';
 import { DATA_DIR, IMAGES_DIR, LOG_DIR } from '../lib/paths.js';
+import { buildCopilotRuntimeEnv, resolveCopilotCliPath } from '../services/copilot.service.js';
 
 const DEFAULT_PORT = DEFAULT_CONFIG.DEFAULT_PORT;
 
@@ -24,7 +25,7 @@ export async function doctorCommand(): Promise<void> {
     checkNodeVersion(),
     checkDataDirectory(),
     await checkPort(DEFAULT_PORT),
-    checkCopilotCli(),
+    await checkCopilotRuntime(),
   ];
 
   // Display results
@@ -115,21 +116,47 @@ function checkPort(port: number): Promise<CheckResult> {
   });
 }
 
-function checkCopilotCli(): CheckResult {
+async function checkCopilotRuntime(): Promise<CheckResult> {
+  let client: CopilotClient | null = null;
+
   try {
-    const version = execSync(
-      'github-copilot --version 2>/dev/null || copilot --version 2>/dev/null',
-      {
-        encoding: 'utf-8',
-        timeout: 5000,
-      }
-    ).trim();
-    return { name: 'Copilot CLI', status: 'pass', message: version || 'installed' };
-  } catch {
+    const cliPath = resolveCopilotCliPath();
+    client = new CopilotClient({
+      useLoggedInUser: true,
+      env: buildCopilotRuntimeEnv(),
+      connection: cliPath ? RuntimeConnection.forStdio({ path: cliPath }) : undefined,
+      logLevel: 'none',
+    });
+
+    await client.start();
+    const status = await client.getStatus();
+    const auth = await client.getAuthStatus().catch(() => null);
+    const versionMessage = `${status.version} (protocol ${status.protocolVersion})`;
+
+    if (auth?.isAuthenticated) {
+      const account = auth.login ? ` as @${auth.login}` : '';
+      const authType = auth.authType ? ` via ${auth.authType}` : '';
+      return {
+        name: 'Copilot runtime',
+        status: 'pass',
+        message: `${versionMessage}, authenticated${account}${authType}`,
+      };
+    }
+
     return {
-      name: 'Copilot CLI',
+      name: 'Copilot runtime',
       status: 'warn',
-      message: 'Not found — server will run in mock mode',
+      message: `${versionMessage}, not authenticated${auth?.statusMessage ? `: ${auth.statusMessage}` : ''}`,
     };
+  } catch (error) {
+    return {
+      name: 'Copilot runtime',
+      status: 'fail',
+      message: error instanceof Error ? error.message : String(error),
+    };
+  } finally {
+    if (client) {
+      await client.forceStop().catch(() => {});
+    }
   }
 }

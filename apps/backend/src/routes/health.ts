@@ -27,10 +27,14 @@ export async function healthRoutes(fastify: FastifyInstance) {
   }>('/health', async (_request, reply) => {
     const copilotService = fastify.copilotService;
 
+    const copilotConnected = copilotService.isReady() && !copilotService.isMockMode();
+    const copilotError = copilotService.getInitializationError() ?? undefined;
+
     const healthData: HealthResponse = {
-      status: copilotService.isReady() ? 'healthy' : 'degraded',
+      status: copilotConnected ? 'healthy' : 'degraded',
       version: BACKEND_VERSION,
-      copilotConnected: copilotService.isReady() && !copilotService.isMockMode(),
+      copilotConnected,
+      copilotError,
       uptime: Math.floor((Date.now() - startTime) / 1000),
       timestamp: new Date().toISOString(),
     };

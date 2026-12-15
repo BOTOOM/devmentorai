@@ -26,6 +26,8 @@ export interface HealthResponse {
   status: 'healthy' | 'degraded' | 'unhealthy';
   version: string;
   copilotConnected: boolean;
+  /** Initialization failure that left Copilot in mock mode */
+  copilotError?: string;
   uptime: number;
   timestamp: string;
   /** Latest available version (if update check has run) */
@@ -63,6 +65,10 @@ export interface CopilotAuthStatus {
   isAuthenticated: boolean;
   login?: string | null;
   reason?: string;
+  authType?: 'user' | 'env' | 'gh-cli' | 'hmac' | 'api-key' | 'token' | string;
+  statusMessage?: string;
+  mockMode?: boolean;
+  initializationError?: string;
 }
 
 export interface CopilotQuotaStatus {

@@ -110,7 +110,14 @@ export async function createServer(options: { logToStderr?: boolean } = {}) {
 
   try {
     await copilotService.initialize();
-    fastify.log.info('CopilotService initialized');
+    if (copilotService.isMockMode()) {
+      fastify.log.warn(
+        { error: copilotService.getInitializationError() },
+        'CopilotService running in mock mode'
+      );
+    } else {
+      fastify.log.info('CopilotService initialized');
+    }
   } catch (err) {
     fastify.log.error({ err }, 'Failed to initialize CopilotService');
     fastify.log.warn('Running in mock mode - Copilot features will be simulated');

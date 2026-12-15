@@ -420,8 +420,12 @@ export function SidePanel() {
       {connectionStatus === 'connected' && authStatus && !authStatus.isAuthenticated && (
         <div className="px-4 py-2 bg-amber-50 dark:bg-amber-900/20 border-b border-amber-200 dark:border-amber-800">
           <p className="text-xs text-amber-700 dark:text-amber-300">
-            Copilot login required. Run <code className="font-mono">copilot login</code> and restart
-            backend.
+            {authStatus.reason || (
+              <>
+                Copilot login required. Run <code className="font-mono">copilot login</code> and
+                restart backend.
+              </>
+            )}
           </p>
         </div>
       )}

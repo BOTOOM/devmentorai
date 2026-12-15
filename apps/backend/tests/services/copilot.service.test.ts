@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
+import { CopilotClient } from '@github/copilot-sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CopilotService } from '../../src/services/copilot.service';
+import { buildCopilotRuntimeEnv, CopilotService } from '../../src/services/copilot.service';
 import { SessionService } from '../../src/services/session.service';
 
 type TestStreamEvent = {
@@ -66,6 +67,7 @@ describe('CopilotService', () => {
     await copilotService.shutdown();
     db.close();
     vi.clearAllMocks();
+    vi.unstubAllEnvs();
   });
 
   describe('initialization', () => {
@@ -82,6 +84,76 @@ describe('CopilotService', () => {
       await copilotService.initialize();
 
       expect(copilotService.isReady()).toBe(true);
+    });
+
+    it('does not pass ambient GitHub tokens as explicit SDK tokens', async () => {
+      vi.stubEnv('GITHUB_TOKEN', 'ambient-token');
+
+      await copilotService.initialize();
+
+      const options = vi.mocked(CopilotClient).mock.calls[0]?.[0];
+      expect(options).not.toHaveProperty('gitHubToken');
+      expect(options?.useLoggedInUser).toBe(true);
+    });
+
+    it('surfaces initialization failures in auth status', async () => {
+      await copilotService.initialize();
+
+      const status = await copilotService.getAuthStatus();
+
+      expect(status.isAuthenticated).toBe(false);
+      expect(status.mockMode).toBe(true);
+      expect(status.initializationError).toContain('Mock: Copilot CLI not available');
+      expect(status.reason).toContain('Mock: Copilot CLI not available');
+    });
+
+    it('returns detailed auth status from the SDK', async () => {
+      const serviceWithInternals = copilotService as unknown as {
+        mockMode: boolean;
+        client: {
+          getAuthStatus: ReturnType<typeof vi.fn>;
+          stop: ReturnType<typeof vi.fn>;
+        };
+      };
+      serviceWithInternals.mockMode = false;
+      serviceWithInternals.client = {
+        getAuthStatus: vi.fn().mockResolvedValue({
+          isAuthenticated: false,
+          authType: 'env',
+          statusMessage: 'Token expired',
+        }),
+        stop: vi.fn().mockResolvedValue(undefined),
+      };
+
+      const status = await copilotService.getAuthStatus();
+
+      expect(status.isAuthenticated).toBe(false);
+      expect(status.authType).toBe('env');
+      expect(status.statusMessage).toBe('Token expired');
+      expect(status.reason).toBe('Token expired');
+    });
+  });
+
+  describe('runtime auth environment', () => {
+    it('maps the legacy COPILOT_TOKEN to the standard runtime variable', () => {
+      expect(buildCopilotRuntimeEnv({ COPILOT_TOKEN: 'legacy-token' })).toMatchObject({
+        COPILOT_GITHUB_TOKEN: 'legacy-token',
+      });
+    });
+
+    it('does not override standard Copilot token variables', () => {
+      expect(
+        buildCopilotRuntimeEnv({ COPILOT_TOKEN: 'legacy-token', GITHUB_TOKEN: 'standard-token' })
+      ).toBeUndefined();
+      expect(
+        buildCopilotRuntimeEnv({ COPILOT_TOKEN: 'legacy-token', GH_TOKEN: 'standard-token' })
+      ).toBeUndefined();
+      expect(
+        buildCopilotRuntimeEnv({
+          COPILOT_TOKEN: 'legacy-token',
+          COPILOT_GITHUB_TOKEN: 'standard-token',
+        })
+      ).toBeUndefined();
     });
   });
 

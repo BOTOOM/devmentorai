@@ -63,6 +63,14 @@ export function buildCopilotRuntimeEnv(
   };
 }
 
+function publicInitializationError(error: string): string {
+  if (/protocol version mismatch/i.test(error)) {
+    return 'Copilot CLI/SDK protocol version mismatch. Install compatible versions.';
+  }
+
+  return 'Copilot runtime failed to start. Check the backend logs for details.';
+}
+
 interface ModelAvailabilityCacheEntry {
   models: ModelInfo[];
   default: string;
@@ -131,6 +139,10 @@ export class CopilotService {
     return this.initializationError;
   }
 
+  getPublicInitializationError(): string | null {
+    return this.initializationError ? publicInitializationError(this.initializationError) : null;
+  }
+
   isReady(): boolean {
     return this.initialized;
   }
@@ -141,8 +153,9 @@ export class CopilotService {
 
   async getAuthStatus(): Promise<CopilotAuthStatus> {
     if (this.mockMode || !this.client) {
-      const reason = this.initializationError
-        ? `Copilot SDK unavailable: ${this.initializationError}`
+      const publicError = this.getPublicInitializationError();
+      const reason = publicError
+        ? `Copilot SDK unavailable: ${publicError}`
         : 'Copilot SDK unavailable (mock mode)';
 
       return {
@@ -150,7 +163,7 @@ export class CopilotService {
         login: null,
         reason,
         mockMode: true,
-        initializationError: this.initializationError ?? undefined,
+        initializationError: publicError ?? undefined,
       };
     }
 

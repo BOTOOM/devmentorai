@@ -96,15 +96,19 @@ describe('CopilotService', () => {
       expect(options?.useLoggedInUser).toBe(true);
     });
 
-    it('surfaces initialization failures in auth status', async () => {
+    it('surfaces sanitized initialization failures in auth status', async () => {
       await copilotService.initialize();
 
       const status = await copilotService.getAuthStatus();
 
       expect(status.isAuthenticated).toBe(false);
       expect(status.mockMode).toBe(true);
-      expect(status.initializationError).toContain('Mock: Copilot CLI not available');
-      expect(status.reason).toContain('Mock: Copilot CLI not available');
+      expect(copilotService.getInitializationError()).toContain('Mock: Copilot CLI not available');
+      expect(status.initializationError).toBe(
+        'Copilot runtime failed to start. Check the backend logs for details.'
+      );
+      expect(status.reason).toContain('Copilot runtime failed to start');
+      expect(status.reason).not.toContain('Mock: Copilot CLI not available');
     });
 
     it('returns detailed auth status from the SDK', async () => {

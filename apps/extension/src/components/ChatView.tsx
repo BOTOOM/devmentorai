@@ -8,8 +8,7 @@ import type {
 import {
   AlertTriangle,
   Brain,
-  ChevronDown,
-  Cpu,
+  Camera,
   Globe,
   ImagePlus,
   Loader2,
@@ -32,7 +31,6 @@ interface ChatViewProps {
   isSending?: boolean;
   onSendMessage: (content: string, useContext?: boolean, images?: ImagePayload[]) => void;
   onAbort: () => void;
-  onChangeModel?: () => void;
   disabled?: boolean;
   pendingText?: string;
   // Context-aware mode props
@@ -45,7 +43,6 @@ interface ChatViewProps {
   // Image attachment props
   imageAttachmentsEnabled?: boolean;
   onCaptureScreenshot?: (mode: 'visible') => Promise<string | null>;
-  screenshotBehavior?: 'disabled' | 'ask' | 'auto';
   /** Callback to register the addImage function for external use */
   onRegisterAddImage?: (addImage: (dataUrl: string, source: 'screenshot') => Promise<void>) => void;
 }
@@ -57,7 +54,6 @@ export function ChatView({
   isSending = false,
   onSendMessage,
   onAbort,
-  onChangeModel,
   disabled = false,
   pendingText,
   // Context-aware mode
@@ -70,7 +66,6 @@ export function ChatView({
   // Image attachments
   imageAttachmentsEnabled = true,
   onCaptureScreenshot,
-  screenshotBehavior = 'disabled',
   onRegisterAddImage,
 }: Readonly<ChatViewProps>) {
   const [input, setInput] = useState('');
@@ -98,7 +93,7 @@ export function ChatView({
   } = useImageAttachments();
 
   // Auto-grow the input up to a max height, then scroll internally.
-  useAutoResizeTextarea(inputRef, { minHeight: 48, maxHeight: 128 });
+  useAutoResizeTextarea(inputRef, { minHeight: 44, maxHeight: 128 });
 
   const lastMessage = messages.at(-1);
 
@@ -219,6 +214,28 @@ export function ChatView({
     [onCaptureScreenshot, isAtLimit, addImage]
   );
 
+  const handleAttachImages = useCallback(() => {
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/png,image/jpeg,image/webp';
+    fileInput.multiple = true;
+    fileInput.onchange = async (e) => {
+      const files = (e.target as HTMLInputElement).files;
+      if (!files) return;
+
+      for (const file of Array.from(files)) {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          if (reader.result) {
+            await addImage(reader.result as string, 'drop');
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+    fileInput.click();
+  }, [addImage]);
+
   // Drag & drop state for form-level handling
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const dragCounterRef = useRef(0);
@@ -291,22 +308,6 @@ export function ChatView({
     }
   };
 
-  const getSessionIcon = (type: Session['type']) => {
-    switch (type) {
-      case 'devops':
-        return '🔧';
-      case 'writing':
-        return '✍️';
-      case 'development':
-        return '💻';
-      default:
-        return '🤖';
-    }
-  };
-
-  // With SDK v0.2.x setModel(), we can change model anytime during chat
-  const canUseModelPicker = Boolean(onChangeModel) && !disabled && !isStreaming;
-
   let placeholderText = chrome.i18n.getMessage('placeholder_message') || 'Type a message...';
   if (contextEnabled) {
     placeholderText = chrome.i18n.getMessage('placeholder_context') || 'Ask about this page...';
@@ -318,13 +319,14 @@ export function ChatView({
     return (
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="text-center">
-          <div className="text-6xl mb-4">🚀</div>
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-600 text-lg font-black text-white shadow-lg shadow-primary-600/20">
+            DM
+          </div>
+          <h2 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
             Welcome to DevMentorAI
           </h2>
-          <p className="text-gray-500 dark:text-gray-400 max-w-sm">
-            Create a new session to start chatting with your AI assistant. Choose from DevOps,
-            Writing, Development, or General assistance.
+          <p className="mx-auto max-w-sm text-sm text-gray-500 dark:text-gray-400">
+            Create a session to start chatting with your AI assistant.
           </p>
         </div>
       </div>
@@ -333,46 +335,8 @@ export function ChatView({
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Session info bar - C.1: clickeable model selector */}
-      <div className="flex items-center justify-between px-4 py-2 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
-        <div className="flex items-center gap-2 text-sm">
-          <span>{getSessionIcon(session.type)}</span>
-          <span className="font-medium text-gray-700 dark:text-gray-300">{session.name}</span>
-        </div>
-
-        {/* Model selector - SDK v0.2.x allows switching anytime */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => {
-              if (canUseModelPicker && onChangeModel) {
-                // Open modal for model switching with reasoning effort
-                onChangeModel();
-              }
-            }}
-            disabled={!canUseModelPicker}
-            className={cn(
-              'flex items-center gap-1.5 text-xs px-2 py-1 rounded-sm transition-colors',
-              canUseModelPicker
-                ? 'text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer'
-                : 'text-gray-400 dark:text-gray-500 cursor-default'
-            )}
-            title="Click to switch model"
-          >
-            <Cpu className="w-3.5 h-3.5" />
-            <span>{session.model}</span>
-            {session.reasoningEffort && (
-              <span className="text-[10px] px-1 py-0.5 rounded-sm bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
-                {session.reasoningEffort}
-              </span>
-            )}
-            {onChangeModel && <ChevronDown className="w-3 h-3" />}
-          </button>
-        </div>
-      </div>
-
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 space-y-3 overflow-y-auto p-3">
         {messages.length === 0 ? (
           <div className="text-center py-8">
             <p className="text-gray-500 dark:text-gray-400">
@@ -474,7 +438,7 @@ export function ChatView({
         onDragOver={handleFormDragOver}
         onDrop={handleFormDrop}
         className={cn(
-          'border-t border-gray-200 dark:border-gray-700 p-4 bg-white dark:bg-gray-800 relative',
+          'border-t border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-900 relative',
           isDraggingOver && 'ring-2 ring-primary-400 ring-inset'
         )}
       >
@@ -501,17 +465,12 @@ export function ChatView({
             error={lastError}
             onClearError={clearError}
             enabled={imageAttachmentsEnabled && !disabled && !isStreaming}
-            onCaptureScreenshot={
-              screenshotBehavior === 'disabled' ? undefined : handleCaptureScreenshot
-            }
-            isCapturingScreenshot={isCapturingScreenshot}
-            showScreenshotButton={screenshotBehavior !== 'disabled' && !!onCaptureScreenshot}
           />
         )}
 
         {/* Context preview bar (shows when context is enabled) */}
         {contextEnabled && extractedContext && (
-          <div className="mb-3 p-2 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg border border-indigo-200 dark:border-indigo-800">
+          <div className="mb-2 px-2 py-1.5 bg-indigo-50 dark:bg-indigo-900/20 rounded-xl border border-indigo-200 dark:border-indigo-800">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs">
                 <Globe className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
@@ -564,153 +523,144 @@ export function ChatView({
           </div>
         )}
 
-        <div className="flex items-center gap-2" style={{ alignItems: 'stretch' }}>
-          {/* Context toggle button */}
-          {onToggleContext && (
-            <button
-              type="button"
-              onClick={onToggleContext}
-              disabled={isStreaming || isExtractingContext}
-              className={cn(
-                'flex items-center justify-center w-12 h-12 rounded-xl transition-all shrink-0',
-                contextEnabled
-                  ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 ring-2 ring-indigo-500'
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600',
-                (isStreaming || isExtractingContext) && 'opacity-50 cursor-not-allowed'
-              )}
-              title={
-                contextEnabled
-                  ? chrome.i18n.getMessage('context_mode_on') ||
-                    'Context mode ON - Click to disable'
-                  : chrome.i18n.getMessage('context_mode_off') || 'Use page context'
-              }
-            >
-              {isExtractingContext ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <Sparkles className={cn('w-5 h-5', contextEnabled && 'animate-pulse')} />
-              )}
-            </button>
+        <div
+          className={cn(
+            'rounded-2xl border bg-white dark:bg-gray-800 transition-shadow',
+            'border-gray-200 dark:border-gray-700',
+            'focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20',
+            contextEnabled && 'border-indigo-300 dark:border-indigo-700',
+            images.length > 0 && 'border-primary-300 dark:border-primary-700'
           )}
+        >
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={handleInputChange}
+            onKeyDown={handleKeyDown}
+            onKeyUp={(e) => updateCursorSelection(e.currentTarget)}
+            onSelect={(e) => updateCursorSelection(e.currentTarget)}
+            onClick={(e) => updateCursorSelection(e.currentTarget)}
+            onBlur={(e) => updateCursorSelection(e.currentTarget)}
+            onPaste={handleInputPaste}
+            placeholder={placeholderText}
+            disabled={disabled || isStreaming || isSending}
+            rows={1}
+            className={cn(
+              'w-full px-3 pt-3 pb-1 text-sm resize-none border-0 bg-transparent',
+              'text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500',
+              'focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed',
+              'max-h-32'
+            )}
+            style={{
+              minHeight: '44px',
+              maxHeight: '128px',
+              lineHeight: '22px',
+              boxSizing: 'border-box',
+            }}
+          />
 
-          <div className="flex-1 relative">
-            <textarea
-              ref={inputRef}
-              value={input}
-              onChange={handleInputChange}
-              onKeyDown={handleKeyDown}
-              onKeyUp={(e) => updateCursorSelection(e.currentTarget)}
-              onSelect={(e) => updateCursorSelection(e.currentTarget)}
-              onClick={(e) => updateCursorSelection(e.currentTarget)}
-              onBlur={(e) => updateCursorSelection(e.currentTarget)}
-              onPaste={handleInputPaste}
-              placeholder={placeholderText}
-              disabled={disabled || isStreaming || isSending}
-              rows={1}
-              className={cn(
-                'w-full px-4 text-sm rounded-xl border resize-none',
-                'bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700',
-                'focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent',
-                'disabled:opacity-50 disabled:cursor-not-allowed',
-                'max-h-32',
-                contextEnabled && 'ring-1 ring-indigo-300 dark:ring-indigo-700',
-                images.length > 0 && 'ring-1 ring-primary-300 dark:ring-primary-700'
-              )}
-              style={{
-                minHeight: '48px',
-                maxHeight: '128px',
-                paddingTop: '12px',
-                paddingBottom: '12px',
-                lineHeight: '24px',
-                boxSizing: 'border-box',
-              }}
-            />
+          <div className="flex items-center gap-1 px-1.5 pb-1.5">
+            {onToggleContext && (
+              <button
+                type="button"
+                onClick={onToggleContext}
+                disabled={isStreaming || isExtractingContext}
+                className={cn(
+                  'flex items-center justify-center w-8 h-8 rounded-lg transition-colors shrink-0',
+                  contextEnabled
+                    ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400'
+                    : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-200',
+                  (isStreaming || isExtractingContext) && 'opacity-50 cursor-not-allowed'
+                )}
+                title={
+                  contextEnabled
+                    ? chrome.i18n.getMessage('context_mode_on') ||
+                      'Context mode ON - Click to disable'
+                    : chrome.i18n.getMessage('context_mode_off') || 'Use page context'
+                }
+              >
+                {isExtractingContext ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Sparkles className={cn('w-4 h-4', contextEnabled && 'animate-pulse')} />
+                )}
+              </button>
+            )}
+
+            {imageAttachmentsEnabled && onCaptureScreenshot && (
+              <button
+                type="button"
+                onClick={() => handleCaptureScreenshot('visible')}
+                disabled={disabled || isStreaming || isCapturingScreenshot || isAtLimit}
+                className={cn(
+                  'flex items-center justify-center w-8 h-8 rounded-lg transition-colors shrink-0',
+                  'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-200',
+                  (disabled || isStreaming || isCapturingScreenshot || isAtLimit) &&
+                    'opacity-50 cursor-not-allowed'
+                )}
+                title={isAtLimit ? 'Image limit reached' : 'Capture visible tab screenshot'}
+              >
+                <Camera className={cn('w-4 h-4', isCapturingScreenshot && 'animate-pulse')} />
+              </button>
+            )}
+
+            {imageAttachmentsEnabled && !isAtLimit && (
+              <button
+                type="button"
+                onClick={handleAttachImages}
+                disabled={disabled || isStreaming}
+                className={cn(
+                  'flex items-center justify-center w-8 h-8 rounded-lg transition-colors shrink-0',
+                  'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-200',
+                  (disabled || isStreaming) && 'opacity-50 cursor-not-allowed'
+                )}
+                title="Attach images"
+              >
+                <ImagePlus className="w-4 h-4" />
+              </button>
+            )}
+
+            <div className="flex-1" />
+
+            {isStreaming || isSending ? (
+              <button
+                type="button"
+                onClick={onAbort}
+                className={cn(
+                  'flex items-center justify-center w-8 h-8 rounded-lg text-white transition-colors shrink-0',
+                  isStreaming ? 'bg-red-500 hover:bg-red-600' : 'bg-amber-500 hover:bg-amber-600'
+                )}
+                title={isStreaming ? 'Stop' : 'Cancel'}
+              >
+                {isSending && !isStreaming ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Square className="w-4 h-4" />
+                )}
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={(!input.trim() && images.length === 0) || disabled}
+                className={cn(
+                  'flex items-center justify-center w-8 h-8 rounded-lg transition-colors shrink-0',
+                  (input.trim() || images.length > 0) && !disabled
+                    ? 'bg-primary-600 hover:bg-primary-700 text-white'
+                    : 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
+                )}
+                title={chrome.i18n.getMessage('btn_send') || 'Send'}
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            )}
           </div>
-
-          {/* Image attachment button (when no images yet) */}
-          {imageAttachmentsEnabled && images.length === 0 && !isStreaming && (
-            <button
-              type="button"
-              onClick={() => {
-                // Create a hidden file input and trigger it
-                const input = document.createElement('input');
-                input.type = 'file';
-                input.accept = 'image/png,image/jpeg,image/webp';
-                input.multiple = true;
-                input.onchange = async (e) => {
-                  const files = (e.target as HTMLInputElement).files;
-                  if (files) {
-                    for (const file of Array.from(files)) {
-                      const reader = new FileReader();
-                      reader.onload = async () => {
-                        if (reader.result) {
-                          await addImage(reader.result as string, 'drop');
-                        }
-                      };
-                      reader.readAsDataURL(file);
-                    }
-                  }
-                };
-                input.click();
-              }}
-              disabled={disabled}
-              className={cn(
-                'flex items-center justify-center w-12 h-12 rounded-xl transition-colors shrink-0',
-                'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400',
-                'hover:bg-gray-200 dark:hover:bg-gray-600',
-                disabled && 'opacity-50 cursor-not-allowed'
-              )}
-              title="Attach images"
-            >
-              <ImagePlus className="w-5 h-5" />
-            </button>
-          )}
-
-          {isStreaming || isSending ? (
-            <button
-              type="button"
-              onClick={onAbort}
-              className={cn(
-                'flex items-center justify-center w-12 h-12 rounded-xl text-white transition-colors shrink-0',
-                isStreaming ? 'bg-red-500 hover:bg-red-600' : 'bg-amber-500 hover:bg-amber-600'
-              )}
-              title={isStreaming ? 'Stop' : 'Cancel'}
-            >
-              {isSending && !isStreaming ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <Square className="w-5 h-5" />
-              )}
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={(!input.trim() && images.length === 0) || disabled}
-              className={cn(
-                'flex items-center justify-center w-12 h-12 rounded-xl transition-colors shrink-0',
-                (input.trim() || images.length > 0) && !disabled
-                  ? 'bg-primary-600 hover:bg-primary-700 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
-              )}
-              title={chrome.i18n.getMessage('btn_send') || 'Send'}
-            >
-              <Send className="w-5 h-5" />
-            </button>
-          )}
         </div>
 
         {/* Context mode indicator text */}
-        {contextEnabled && (
-          <div className="mt-2 text-[10px] text-center text-indigo-600 dark:text-indigo-400">
+        {contextEnabled && !extractedContext && (
+          <div className="mt-1.5 text-[10px] text-center text-indigo-600 dark:text-indigo-400">
             {chrome.i18n.getMessage('context_mode_hint') ||
               'Context mode: AI will analyze the current page'}
-          </div>
-        )}
-
-        {/* Image attachment hint */}
-        {imageAttachmentsEnabled && !contextEnabled && images.length === 0 && (
-          <div className="mt-2 text-[10px] text-center text-gray-400 dark:text-gray-500">
-            Paste or drag images to attach
           </div>
         )}
       </form>

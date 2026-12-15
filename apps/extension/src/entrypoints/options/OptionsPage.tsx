@@ -14,6 +14,17 @@ import {
 } from '../../services/model-catalog';
 import { EXTENSION_VERSION } from '../../version.js';
 
+const SETTINGS_SECTIONS = [
+  ['backend-connection', 'Connection'],
+  ['appearance', 'Appearance'],
+  ['behavior', 'Behavior'],
+  ['images-screenshots', 'Images'],
+  ['advanced', 'Advanced'],
+  ['assistant-personality', 'Personality'],
+  ['quick-actions', 'Quick Actions'],
+  ['support-help', 'Support'],
+] as const;
+
 export function OptionsPage() {
   const { settings, isLoaded, saveAllSettings } = useSettings();
   const { updateState, isChecking, hasAnyUpdate, checkNow } = useUpdateChecker();
@@ -43,9 +54,9 @@ export function OptionsPage() {
   };
 
   const screenshotBehaviorDescriptionByState: Record<Settings['screenshotBehavior'], string> = {
-    disabled: 'Screenshots are not captured automatically',
-    ask: 'Ask before capturing screenshot when context mode is enabled',
-    auto: 'Automatically capture screenshot when context mode is enabled',
+    disabled: 'Manual screenshots remain available; no automatic captures',
+    ask: 'Manual screenshots anytime; ask before automatic context captures',
+    auto: 'Manual screenshots anytime; capture automatically with context mode',
   };
 
   const textReplacementDescriptionByState: Record<Settings['textReplacementBehavior'], string> = {
@@ -167,12 +178,12 @@ export function OptionsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-2xl mx-auto py-8 px-4">
+      <div className="mx-auto max-w-3xl px-4 py-8">
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-12 h-12 rounded-xl bg-linear-to-br from-primary to-indigo-500 flex items-center justify-center">
-              <span className="text-white text-2xl font-bold">D</span>
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-600 shadow-lg shadow-primary-600/20 flex items-center justify-center">
+              <span className="text-sm font-black text-white">DM</span>
             </div>
             <div>
               <h1 className="text-2xl font-bold text-gray-900 dark:text-white">DevMentorAI</h1>
@@ -181,9 +192,26 @@ export function OptionsPage() {
           </div>
         </div>
 
+        <nav
+          className="sticky top-0 z-10 -mx-4 mb-5 overflow-x-auto border-b border-gray-200 bg-gray-50/95 px-4 py-2 backdrop-blur dark:border-gray-800 dark:bg-gray-900/95"
+          aria-label="Settings sections"
+        >
+          <div className="flex min-w-max items-center gap-1.5">
+            {SETTINGS_SECTIONS.map(([id, label]) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                className="rounded-full px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-white hover:text-primary-600 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-primary-400"
+              >
+                {label}
+              </a>
+            ))}
+          </div>
+        </nav>
+
         {/* Backend Status */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xs p-6 mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        <div id="backend-connection" className="card mb-5 scroll-mt-20 p-5">
+          <h2 className="mb-4 text-base font-semibold text-gray-900 dark:text-white">
             Backend Connection
           </h2>
 
@@ -215,15 +243,15 @@ export function OptionsPage() {
               type="text"
               value={localSettings.backendUrl}
               onChange={(e) => updateLocalSetting('backendUrl', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               placeholder="http://localhost:3847"
             />
           </div>
         </div>
 
         {/* Appearance */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xs p-6 mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Appearance</h2>
+        <div id="appearance" className="card mb-5 scroll-mt-20 p-5">
+          <h2 className="mb-4 text-base font-semibold text-gray-900 dark:text-white">Appearance</h2>
 
           <div className="space-y-4">
             <div>
@@ -236,15 +264,15 @@ export function OptionsPage() {
                     key={theme}
                     type="button"
                     onClick={() => updateLocalSetting('theme', theme)}
-                    className={`flex-1 py-2 px-4 rounded-lg border transition-colors ${
+                    className={`flex-1 py-2 px-4 rounded-xl border transition-colors ${
                       localSettings.theme === theme
                         ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
                         : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-primary-400'
                     }`}
                   >
-                    {theme === 'light' && '☀️ Light'}
-                    {theme === 'dark' && '🌙 Dark'}
-                    {theme === 'system' && '💻 System'}
+                    {theme === 'light' && 'Light'}
+                    {theme === 'dark' && 'Dark'}
+                    {theme === 'system' && 'System'}
                   </button>
                 ))}
               </div>
@@ -261,7 +289,7 @@ export function OptionsPage() {
                 id="interface-language"
                 value={localSettings.language}
                 onChange={(e) => updateLocalSetting('language', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               >
                 {AVAILABLE_LANGUAGES.filter((l) => ['en', 'es'].includes(l.code)).map((lang) => (
                   <option key={lang.code} value={lang.code}>
@@ -270,16 +298,16 @@ export function OptionsPage() {
                 ))}
               </select>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                ⚠️ Chrome extensions use the browser's language setting. To change the UI language,
-                go to Chrome Settings → Languages and set your preferred language as default.
+                Chrome extensions use the browser's language setting. To change the UI language, go
+                to Chrome Settings → Languages and set your preferred language as default.
               </p>
             </div>
 
             {/* Smart Translation Languages */}
-            <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 space-y-4">
+            <div className="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4 space-y-4">
               <div>
                 <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-1">
-                  🌍 Smart Translation
+                  Smart Translation
                 </h3>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
                   Translation automatically adapts based on context: translates to your native
@@ -294,13 +322,13 @@ export function OptionsPage() {
                   htmlFor="native-language"
                   className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
                 >
-                  📖 Native Language (for reading)
+                  Native Language (for reading)
                 </label>
                 <select
                   id="native-language"
                   value={localSettings.translationLanguage}
                   onChange={(e) => updateLocalSetting('translationLanguage', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                 >
                   {AVAILABLE_LANGUAGES.map((lang) => (
                     <option key={lang.code} value={lang.code}>
@@ -319,13 +347,13 @@ export function OptionsPage() {
                   htmlFor="target-language"
                   className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
                 >
-                  ✍️ Target Language (for writing)
+                  Target Language (for writing)
                 </label>
                 <select
                   id="target-language"
                   value={localSettings.targetTranslationLanguage}
                   onChange={(e) => updateLocalSetting('targetTranslationLanguage', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                 >
                   {AVAILABLE_LANGUAGES.map((lang) => (
                     <option key={lang.code} value={lang.code}>
@@ -343,8 +371,8 @@ export function OptionsPage() {
         </div>
 
         {/* Behavior */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xs p-6 mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Behavior</h2>
+        <div id="behavior" className="card mb-5 scroll-mt-20 p-5">
+          <h2 className="mb-4 text-base font-semibold text-gray-900 dark:text-white">Behavior</h2>
 
           <div className="space-y-4">
             {/* <label className="flex items-center justify-between cursor-pointer">
@@ -421,20 +449,20 @@ export function OptionsPage() {
                     e.target.value as Settings['defaultSessionType']
                   )
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               >
-                <option value="devops">🔧 DevOps Mentor</option>
-                <option value="writing">✍️ Writing Assistant</option>
-                <option value="development">💻 Development Helper</option>
-                <option value="general">🤖 General Assistant</option>
+                <option value="devops">DevOps Mentor</option>
+                <option value="writing">Writing Assistant</option>
+                <option value="development">Development Helper</option>
+                <option value="general">General Assistant</option>
               </select>
             </div>
           </div>
         </div>
 
         {/* Image & Screenshots */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xs p-6 mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        <div id="images-screenshots" className="card mb-5 scroll-mt-20 p-5">
+          <h2 className="mb-4 text-base font-semibold text-gray-900 dark:text-white">
             Images & Screenshots
           </h2>
 
@@ -485,15 +513,15 @@ export function OptionsPage() {
                     key={behavior}
                     type="button"
                     onClick={() => updateLocalSetting('screenshotBehavior', behavior)}
-                    className={`flex-1 py-2 px-3 rounded-lg border transition-colors text-sm ${
+                    className={`flex-1 py-2 px-3 rounded-xl border transition-colors text-sm ${
                       localSettings.screenshotBehavior === behavior
                         ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
                         : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-primary-400'
                     }`}
                   >
-                    {behavior === 'disabled' && '🚫 Disabled'}
-                    {behavior === 'ask' && '❓ Ask'}
-                    {behavior === 'auto' && '📸 Auto'}
+                    {behavior === 'disabled' && 'Disabled'}
+                    {behavior === 'ask' && 'Ask'}
+                    {behavior === 'auto' && 'Auto'}
                   </button>
                 ))}
               </div>
@@ -505,8 +533,8 @@ export function OptionsPage() {
         </div>
 
         {/* Advanced Settings - C.3 */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xs p-6 mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Advanced</h2>
+        <div id="advanced" className="card mb-5 scroll-mt-20 p-5">
+          <h2 className="mb-4 text-base font-semibold text-gray-900 dark:text-white">Advanced</h2>
 
           <div className="space-y-4">
             <div>
@@ -519,14 +547,14 @@ export function OptionsPage() {
                     key={mode}
                     type="button"
                     onClick={() => updateLocalSetting('communicationMode', mode)}
-                    className={`flex-1 py-2 px-4 rounded-lg border transition-colors ${
+                    className={`flex-1 py-2 px-4 rounded-xl border transition-colors ${
                       localSettings.communicationMode === mode
                         ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
                         : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-primary-400'
                     }`}
                   >
-                    {mode === 'http' && '🌐 HTTP Server'}
-                    {mode === 'native' && '⚡ Native Messaging'}
+                    {mode === 'http' && 'HTTP Server'}
+                    {mode === 'native' && 'Native Messaging'}
                   </button>
                 ))}
               </div>
@@ -540,8 +568,8 @@ export function OptionsPage() {
         </div>
 
         {/* AI Assistant Personality */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xs p-6 mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        <div id="assistant-personality" className="card mb-5 scroll-mt-20 p-5">
+          <h2 className="mb-4 text-base font-semibold text-gray-900 dark:text-white">
             AI Assistant Personality
           </h2>
 
@@ -559,13 +587,13 @@ export function OptionsPage() {
                 onChange={(e) =>
                   updateLocalSetting('assistantTone', e.target.value as Settings['assistantTone'])
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               >
-                <option value="balanced">⚖️ Balanced (Default)</option>
-                <option value="concise">📝 Concise & Direct</option>
-                <option value="friendly">😊 Friendly & Approachable</option>
-                <option value="professional">💼 Professional & Formal</option>
-                <option value="technical">⚙️ Technical & Detailed</option>
+                <option value="balanced">Balanced (Default)</option>
+                <option value="concise">Concise & Direct</option>
+                <option value="friendly">Friendly & Approachable</option>
+                <option value="professional">Professional & Formal</option>
+                <option value="technical">Technical & Detailed</option>
               </select>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                 How DevMentorAI communicates with you across all sessions
@@ -611,8 +639,8 @@ export function OptionsPage() {
         </div>
 
         {/* Quick Actions */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xs p-6 mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        <div id="quick-actions" className="card mb-5 scroll-mt-20 p-5">
+          <h2 className="mb-4 text-base font-semibold text-gray-900 dark:text-white">
             Quick Actions
           </h2>
 
@@ -627,15 +655,15 @@ export function OptionsPage() {
                     key={behavior}
                     type="button"
                     onClick={() => updateLocalSetting('textReplacementBehavior', behavior)}
-                    className={`flex-1 py-2 px-3 rounded-lg border transition-colors text-sm ${
+                    className={`flex-1 py-2 px-3 rounded-xl border transition-colors text-sm ${
                       localSettings.textReplacementBehavior === behavior
                         ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
                         : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-primary-400'
                     }`}
                   >
-                    {behavior === 'ask' && '❓ Ask'}
-                    {behavior === 'auto' && '⚡ Auto'}
-                    {behavior === 'never' && '📋 Copy Only'}
+                    {behavior === 'ask' && 'Ask'}
+                    {behavior === 'auto' && 'Auto'}
+                    {behavior === 'never' && 'Copy Only'}
                   </button>
                 ))}
               </div>
@@ -655,7 +683,7 @@ export function OptionsPage() {
                 id="quick-action-model"
                 value={localSettings.quickActionModel}
                 onChange={(e) => updateLocalSetting('quickActionModel', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               >
                 {quickActionModelOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -673,25 +701,21 @@ export function OptionsPage() {
         </div>
 
         {/* Save Button */}
-        <div className="flex justify-end gap-3">
+        <div className="sticky bottom-4 z-20 mt-6 flex items-center justify-end gap-3 rounded-2xl border border-gray-200 bg-white/90 p-3 shadow-lg backdrop-blur dark:border-gray-700 dark:bg-gray-900/90">
           {saved && (
             <span className="text-green-600 dark:text-green-400 flex items-center gap-1">
-              ✓ Settings saved
+              Settings saved
             </span>
           )}
-          <button
-            type="button"
-            onClick={saveSettings}
-            className="px-6 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors font-medium shadow-xs"
-          >
+          <button type="button" onClick={saveSettings} className="btn-primary shadow-xs">
             Save Settings
           </button>
         </div>
 
         {/* Support & Help */}
         <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xs p-6 mb-6">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+          <div id="support-help" className="card mb-5 scroll-mt-20 p-5">
+            <h2 className="mb-4 text-base font-semibold text-gray-900 dark:text-white">
               Support & Help
             </h2>
 
@@ -705,7 +729,7 @@ export function OptionsPage() {
                   href="https://github.com/BOTOOM/devmentorai/issues/new"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors font-medium shadow-xs"
+                  className="btn-primary inline-flex items-center gap-2 shadow-xs"
                 >
                   <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                     <title>GitHub</title>
@@ -714,9 +738,9 @@ export function OptionsPage() {
                   Report an Issue
                 </a>
 
-                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
                   <p className="text-sm text-blue-800 dark:text-blue-300 font-medium mb-1">
-                    💡 Quick Tips
+                    Quick Tips
                   </p>
                   <ul className="text-xs text-blue-700 dark:text-blue-400 space-y-1 ml-4">
                     <li>• Check if the backend server is running</li>
@@ -730,8 +754,8 @@ export function OptionsPage() {
           </div>
 
           {/* About & Updates */}
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xs p-6 mb-6">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+          <div id="about-updates" className="card mb-5 scroll-mt-20 p-5">
+            <h2 className="mb-4 text-base font-semibold text-gray-900 dark:text-white">
               About & Updates
             </h2>
 
@@ -753,9 +777,9 @@ export function OptionsPage() {
               )}
 
               {updateState?.extension?.hasUpdate && (
-                <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
+                <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl">
                   <p className="text-sm text-amber-800 dark:text-amber-300">
-                    🔄 Extension v{updateState.extension.latestVersion} is rolling out through your
+                    Extension v{updateState.extension.latestVersion} is rolling out through your
                     browser store. No manual download is needed.
                   </p>
                   <a
@@ -770,9 +794,9 @@ export function OptionsPage() {
               )}
 
               {updateState?.backend?.hasUpdate && (
-                <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
+                <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl">
                   <p className="text-sm text-amber-800 dark:text-amber-300">
-                    🔄 Backend v{updateState.backend.latestVersion} is available
+                    Backend v{updateState.backend.latestVersion} is available
                   </p>
                   <p className="text-xs text-amber-600 dark:text-amber-400 font-mono">
                     npx devmentorai-server@latest
@@ -782,7 +806,7 @@ export function OptionsPage() {
 
               {!hasAnyUpdate && updateState && (
                 <p className="text-sm text-green-600 dark:text-green-400">
-                  ✓ Everything is up to date
+                  Everything is up to date
                 </p>
               )}
 

@@ -122,8 +122,9 @@ export function updateFloatingResponseContent(content: string, isStreaming: bool
 
   renderContentState(popup, content, isStreaming ? 'streaming' : 'complete');
 
-  // Attach button handlers
+  // Attach handlers to the freshly rendered header and buttons
   attachButtonHandlers(shadow);
+  setupDragHandlers(shadow);
 
   // Reposition with updated dimensions after render
   requestAnimationFrame(() => positionPopup());
@@ -145,8 +146,9 @@ export function showFloatingResponseError(error: string): void {
 
   renderErrorState(popup, error);
 
-  // Attach button handlers
+  // Attach handlers to the freshly rendered header and buttons
   attachButtonHandlers(shadow);
+  setupDragHandlers(shadow);
 
   // Reposition with updated dimensions after render
   requestAnimationFrame(() => positionPopup());
@@ -411,7 +413,7 @@ async function handleReplace(): Promise<void> {
   console.log('[FloatingPopup] Replace result:', result);
 
   if (result.success) {
-    showSuccessNotice('Text replaced ✓');
+    showSuccessNotice('Text replaced');
   } else if (result.copiedToClipboard) {
     showSuccessNotice('Copied to clipboard');
   } else {
@@ -431,7 +433,7 @@ async function handleCopy(): Promise<void> {
   console.log('[FloatingPopup] Copy success:', success);
 
   if (success) {
-    showSuccessNotice('Copied to clipboard ✓');
+    showSuccessNotice('Copied to clipboard');
   } else {
     showFloatingResponseError('Failed to copy to clipboard');
   }
@@ -440,254 +442,233 @@ async function handleCopy(): Promise<void> {
 function getStyles(): string {
   return `
     .popup {
-      width: 360px;
-      max-height: 300px;
-      background: white;
-      border-radius: 12px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.1);
-      border: 1px solid rgba(0, 0, 0, 0.08);
+      width: 380px;
+      max-height: 360px;
+      background: rgba(255, 255, 255, 0.98);
+      border-radius: 16px;
+      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.2), 0 4px 14px rgba(15, 23, 42, 0.1);
+      border: 1px solid rgba(15, 23, 42, 0.08);
       overflow: hidden;
-      animation: slideIn 0.2s ease-out;
+      backdrop-filter: blur(16px);
+      animation: slideIn 0.18s ease-out;
+      color: #0f172a;
     }
-    
+
     @keyframes slideIn {
-      from {
-        opacity: 0;
-        transform: translateY(-8px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    
+
     .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px;
-      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
-      color: white;
+      gap: 8px;
+      padding: 9px 10px 9px 12px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.07);
       cursor: grab;
       user-select: none;
     }
-    
-    .header:active {
-      cursor: grabbing;
-    }
-    
+
+    .header:active { cursor: grabbing; }
+
     .header-title {
-      font-size: 13px;
-      font-weight: 600;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 700;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+      color: #334155;
     }
-    
-    .dismiss-btn {
-      background: none;
-      border: none;
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: #2563eb;
       color: white;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+
+    .dismiss-btn {
+      width: 26px;
+      height: 26px;
+      background: transparent;
+      border: none;
+      color: #64748b;
       cursor: pointer;
-      padding: 4px;
-      border-radius: 4px;
-      opacity: 0.8;
-      transition: opacity 0.15s;
-      font-size: 16px;
+      border-radius: 8px;
+      transition: background 0.15s, color 0.15s;
+      font-size: 15px;
       line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
-    
-    .dismiss-btn:hover {
-      opacity: 1;
-      background: rgba(255, 255, 255, 0.1);
-    }
-    
+
+    .dismiss-btn:hover { background: #f1f5f9; color: #0f172a; }
+
     .content {
-      padding: 12px 14px;
-      max-height: 180px;
+      padding: 13px 15px;
+      max-height: 228px;
       overflow-y: auto;
       font-size: 13px;
-      line-height: 1.5;
-      color: #374151;
+      line-height: 1.55;
+      color: #334155;
     }
-    
-    .content-text {
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    
+
+    .content-text { white-space: pre-wrap; word-break: break-word; }
+
     .loading {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 20px 20px 12px;
-      color: #6b7280;
+      padding: 18px 16px 10px;
+      color: #64748b;
+      font-size: 13px;
     }
 
-    .loading-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    .loading-stack { display: flex; flex-direction: column; gap: 8px; }
 
     .loading-note {
       margin: 0;
-      padding: 0 20px 16px;
-      font-size: 12px;
+      padding: 0 16px 14px;
+      font-size: 11px;
       line-height: 1.45;
-      color: #6b7280;
+      color: #64748b;
     }
-    
+
     .spinner {
-      width: 18px;
-      height: 18px;
-      border: 2px solid #e5e7eb;
-      border-top-color: #3b82f6;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #dbeafe;
+      border-top-color: #2563eb;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
     }
-    
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-    
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
     .streaming-indicator {
       display: inline-block;
       width: 6px;
       height: 14px;
-      background: #3b82f6;
+      background: #2563eb;
+      border-radius: 2px;
       margin-left: 2px;
       animation: blink 0.8s infinite;
     }
-    
-    @keyframes blink {
-      50% { opacity: 0.3; }
-    }
-    
+
+    @keyframes blink { 50% { opacity: 0.25; } }
+
     .actions {
       display: flex;
-      gap: 8px;
-      padding: 10px 14px;
-      border-top: 1px solid #f3f4f6;
-      background: #fafafa;
+      gap: 7px;
+      padding: 9px 10px;
+      border-top: 1px solid rgba(15, 23, 42, 0.07);
+      background: rgba(248, 250, 252, 0.76);
     }
-    
+
     .action-btn {
-      flex: 1;
-      padding: 8px 12px;
+      min-height: 30px;
+      padding: 6px 10px;
       border: none;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 500;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 650;
       cursor: pointer;
-      transition: all 0.15s;
-      display: flex;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
     }
-    
-    .action-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-    
+
+    .action-btn:active:not(:disabled) { transform: scale(0.98); }
+    .action-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
     .btn-primary {
-      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      flex: 1.2;
+      background: #2563eb;
       color: white;
     }
-    
-    .btn-primary:hover:not(:disabled) {
-      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
-      transform: translateY(-1px);
-    }
-    
+
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+
     .btn-secondary {
+      flex: 1;
       background: white;
-      color: #374151;
-      border: 1px solid #e5e7eb;
+      color: #334155;
+      border: 1px solid #e2e8f0;
     }
-    
-    .btn-secondary:hover:not(:disabled) {
-      background: #f9fafb;
-      border-color: #d1d5db;
-    }
-    
+
+    .btn-secondary:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; }
+
     .error {
-      padding: 12px 14px;
-      color: #dc2626;
+      margin: 12px;
+      padding: 10px 12px;
+      color: #b91c1c;
       background: #fef2f2;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.45;
     }
-    
+
     .success {
-      padding: 20px;
+      padding: 22px 18px;
       text-align: center;
       color: #059669;
-      font-weight: 500;
+      font-size: 13px;
+      font-weight: 650;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       animation: fadeIn 0.2s ease-out;
     }
-    
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-    
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
     .kbd {
-      display: inline-block;
-      padding: 2px 5px;
-      font-size: 11px;
-      font-family: monospace;
-      background: rgba(0, 0, 0, 0.1);
-      border-radius: 3px;
-      margin-left: 4px;
+      display: inline-flex;
+      align-items: center;
+      min-height: 16px;
+      padding: 1px 4px;
+      font-size: 10px;
+      font-family: ui-monospace, monospace;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      margin-left: 2px;
     }
-    
-    /* Dark mode support - detect via media query */
+
     @media (prefers-color-scheme: dark) {
       .popup {
-        background: #1f2937;
-        border-color: rgba(255, 255, 255, 0.1);
+        background: rgba(15, 23, 42, 0.97);
+        border-color: rgba(148, 163, 184, 0.16);
+        color: #f8fafc;
       }
-      
-      .content {
-        color: #e5e7eb;
-      }
-      
-      .loading {
-        color: #9ca3af;
-      }
-
-      .loading-note {
-        color: #9ca3af;
-      }
-      
-      .actions {
-        background: #111827;
-        border-color: #374151;
-      }
-      
-      .btn-secondary {
-        background: #374151;
-        color: #e5e7eb;
-        border-color: #4b5563;
-      }
-      
-      .btn-secondary:hover:not(:disabled) {
-        background: #4b5563;
-        border-color: #6b7280;
-      }
-      
-      .error {
-        background: #450a0a;
-        color: #fca5a5;
-      }
+      .header { border-color: rgba(148, 163, 184, 0.14); }
+      .header-title { color: #cbd5e1; }
+      .dismiss-btn { color: #94a3b8; }
+      .dismiss-btn:hover { background: #1e293b; color: #f8fafc; }
+      .content { color: #cbd5e1; }
+      .loading, .loading-note { color: #94a3b8; }
+      .actions { background: rgba(2, 6, 23, 0.42); border-color: rgba(148, 163, 184, 0.14); }
+      .btn-secondary { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+      .btn-secondary:hover:not(:disabled) { background: #334155; border-color: #475569; }
+      .error { background: rgba(69, 10, 10, 0.72); color: #fca5a5; border-color: rgba(248, 113, 113, 0.28); }
+      .spinner { border-color: #1e3a8a; border-top-color: #60a5fa; }
     }
   `;
 }
@@ -698,7 +679,12 @@ function createHeader(): HTMLDivElement {
 
   const title = document.createElement('span');
   title.className = 'header-title';
-  title.textContent = '✨ AI Response';
+
+  const brand = document.createElement('span');
+  brand.className = 'brand-mark';
+  brand.textContent = 'DM';
+  title.appendChild(brand);
+  title.appendChild(document.createTextNode('AI Response'));
 
   const dismissBtn = document.createElement('button');
   dismissBtn.className = 'dismiss-btn';
@@ -779,7 +765,7 @@ function renderContentState(
   replaceBtn.className = 'action-btn btn-primary';
   replaceBtn.id = 'btn-replace';
   replaceBtn.disabled = isStreaming;
-  replaceBtn.appendChild(document.createTextNode('↩️ Replace'));
+  replaceBtn.appendChild(document.createTextNode('Replace'));
   const kbd = document.createElement('span');
   kbd.className = 'kbd';
   kbd.textContent = '↵';
@@ -789,7 +775,7 @@ function renderContentState(
   copyBtn.className = 'action-btn btn-secondary';
   copyBtn.id = 'btn-copy';
   copyBtn.disabled = isStreaming;
-  copyBtn.textContent = '📋 Copy';
+  copyBtn.textContent = 'Copy';
 
   actions.appendChild(replaceBtn);
   actions.appendChild(copyBtn);
@@ -800,7 +786,7 @@ function renderContentState(
 function renderErrorState(popup: HTMLElement, error: string): void {
   const errorBlock = document.createElement('div');
   errorBlock.className = 'error';
-  errorBlock.textContent = `⚠️ ${error}`;
+  errorBlock.textContent = error;
 
   const actions = document.createElement('div');
   actions.className = 'actions';

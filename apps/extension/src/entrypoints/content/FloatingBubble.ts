@@ -29,11 +29,11 @@ export function createFloatingBubble() {
   const styles = document.createElement('style');
   styles.textContent = `
     .bubble {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
-      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4), 0 2px 4px rgba(0, 0, 0, 0.1);
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: #2563eb;
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.28), 0 2px 6px rgba(15, 23, 42, 0.14);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -43,8 +43,8 @@ export function createFloatingBubble() {
     }
     
     .bubble:hover {
-      transform: scale(1.1);
-      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.5), 0 3px 6px rgba(0, 0, 0, 0.15);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.34), 0 3px 8px rgba(15, 23, 42, 0.18);
     }
     
     .bubble:active {
@@ -58,8 +58,9 @@ export function createFloatingBubble() {
     
     .bubble-icon {
       color: white;
-      font-size: 24px;
-      font-weight: bold;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
     
@@ -67,8 +68,8 @@ export function createFloatingBubble() {
       position: absolute;
       top: -4px;
       right: -4px;
-      width: 20px;
-      height: 20px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
       background: #22c55e;
       display: flex;
@@ -78,8 +79,8 @@ export function createFloatingBubble() {
     }
     
     .bubble-badge svg {
-      width: 12px;
-      height: 12px;
+      width: 10px;
+      height: 10px;
       color: white;
     }
     
@@ -113,7 +114,7 @@ export function createFloatingBubble() {
 
   const bubbleIcon = document.createElement('span');
   bubbleIcon.className = 'bubble-icon';
-  bubbleIcon.textContent = 'D';
+  bubbleIcon.textContent = 'DM';
 
   const bubbleBadge = document.createElement('div');
   bubbleBadge.className = 'bubble-badge';
@@ -211,8 +212,8 @@ function handleMouseMove(e: MouseEvent) {
   const y = e.clientY - dragOffset.y;
 
   // Constrain to viewport
-  const maxX = window.innerWidth - 56;
-  const maxY = window.innerHeight - 56;
+  const maxX = window.innerWidth - 44;
+  const maxY = window.innerHeight - 44;
 
   bubbleContainer.style.left = `${Math.max(0, Math.min(x, maxX))}px`;
   bubbleContainer.style.top = `${Math.max(0, Math.min(y, maxY))}px`;

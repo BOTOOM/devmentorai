@@ -1,6 +1,16 @@
 import type { Session } from '@devmentorai/shared';
 import { SESSION_TYPE_CONFIGS } from '@devmentorai/shared';
-import { ChevronDown, MessageSquare, Sparkles, Trash2 } from 'lucide-react';
+import {
+  Bot,
+  ChevronDown,
+  Code,
+  Cpu,
+  MessageSquare,
+  PenLine,
+  Sparkles,
+  Trash2,
+  Wrench,
+} from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '../lib/utils';
 import { isWritingAssistantSession } from '../services/writing-assistant-session';
@@ -10,6 +20,32 @@ interface SessionSelectorProps {
   activeSessionId?: string;
   onSelectSession: (sessionId: string) => void;
   onDeleteSession: (sessionId: string) => void;
+  onChangeModel?: () => void;
+  canChangeModel?: boolean;
+}
+
+const TYPE_VISUALS: Record<Session['type'], { icon: typeof Bot; color: string }> = {
+  devops: { icon: Wrench, color: 'bg-devops' },
+  writing: { icon: PenLine, color: 'bg-writing' },
+  development: { icon: Code, color: 'bg-development' },
+  general: { icon: Bot, color: 'bg-primary-500' },
+};
+
+function SessionTypeIcon({ type, className }: { type: Session['type']; className?: string }) {
+  const visual = TYPE_VISUALS[type] ?? TYPE_VISUALS.general;
+  const Icon = visual.icon;
+
+  return (
+    <span
+      className={cn(
+        'flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-white',
+        visual.color,
+        className
+      )}
+    >
+      <Icon className="h-3.5 w-3.5" />
+    </span>
+  );
 }
 
 export function SessionSelector({
@@ -17,6 +53,8 @@ export function SessionSelector({
   activeSessionId,
   onSelectSession,
   onDeleteSession,
+  onChangeModel,
+  canChangeModel = false,
 }: Readonly<SessionSelectorProps>) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -26,9 +64,9 @@ export function SessionSelector({
 
   if (sessions.length === 0) {
     return (
-      <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
-        <p className="text-sm text-gray-500 dark:text-gray-400 text-center">
-          No sessions yet. Create one to get started!
+      <div className="border-b border-gray-200 px-3 py-2 dark:border-gray-700">
+        <p className="text-center text-xs text-gray-500 dark:text-gray-400">
+          No sessions yet. Create one to get started.
         </p>
       </div>
     );
@@ -36,99 +74,132 @@ export function SessionSelector({
 
   return (
     <div className="relative border-b border-gray-200 dark:border-gray-700">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
-      >
-        <div className="flex items-center gap-3">
-          <span className="text-lg">{activeConfig?.icon || '💬'}</span>
-          <div className="text-left">
-            <p className="font-medium text-gray-900 dark:text-white flex items-center gap-1.5">
-              {activeSession?.name || 'Select a session'}
-              {isActiveWritingAssistant && <Sparkles className="w-3.5 h-3.5 text-amber-500" />}
-            </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+      <div className="flex items-center gap-1.5 px-2 py-1.5">
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl px-1.5 text-left transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
+          aria-expanded={isOpen}
+          aria-label="Select session"
+        >
+          <SessionTypeIcon type={activeSession?.type || 'general'} />
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1 truncate text-sm font-medium text-gray-900 dark:text-white">
+              <span className="truncate">{activeSession?.name || 'Select a session'}</span>
+              {isActiveWritingAssistant && <Sparkles className="h-3 w-3 shrink-0 text-amber-500" />}
+            </span>
+            <span className="block truncate text-[10px] text-gray-500 dark:text-gray-400">
               {isActiveWritingAssistant
                 ? 'Quick Actions History'
                 : activeConfig?.name || 'No session selected'}
-            </p>
-          </div>
-        </div>
-        <ChevronDown
-          className={cn('w-5 h-5 text-gray-400 transition-transform', isOpen && 'rotate-180')}
-        />
-      </button>
+            </span>
+          </span>
+          <ChevronDown
+            className={cn(
+              'h-4 w-4 shrink-0 text-gray-400 transition-transform',
+              isOpen && 'rotate-180'
+            )}
+          />
+        </button>
+
+        {activeSession && (
+          <button
+            type="button"
+            onClick={onChangeModel}
+            disabled={!canChangeModel}
+            className={cn(
+              'flex h-8 max-w-28 items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 text-[11px] text-gray-600 transition-colors dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300',
+              canChangeModel
+                ? 'hover:border-primary-300 hover:text-primary-600 dark:hover:border-primary-700 dark:hover:text-primary-400'
+                : 'cursor-default opacity-70'
+            )}
+            title={canChangeModel ? 'Switch model' : `Model: ${activeSession.model}`}
+          >
+            <Cpu className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate font-medium">{activeSession.model}</span>
+            {activeSession.reasoningEffort && (
+              <span className="rounded-sm bg-purple-100 px-1 text-[9px] text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
+                {activeSession.reasoningEffort}
+              </span>
+            )}
+          </button>
+        )}
+      </div>
 
       {isOpen && (
         <>
           <button
             type="button"
-            className="fixed inset-0 z-10"
+            className="fixed inset-0 z-10 cursor-default"
             onClick={() => setIsOpen(false)}
             aria-label="Close session selector"
           />
-          <div className="absolute left-0 right-0 z-20 mt-1 mx-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 max-h-64 overflow-y-auto">
-            {sessions.map((session) => {
-              const config = SESSION_TYPE_CONFIGS[session.type];
-              const isActive = session.id === activeSessionId;
-              const isWritingAssistant = isWritingAssistantSession(session);
+          <div className="absolute left-2 right-2 z-20 mt-0.5 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800">
+            <div className="max-h-64 overflow-y-auto p-1">
+              {sessions.map((session) => {
+                const config = SESSION_TYPE_CONFIGS[session.type];
+                const isActive = session.id === activeSessionId;
+                const isWritingAssistant = isWritingAssistantSession(session);
 
-              return (
-                <div
-                  key={session.id}
-                  className={cn(
-                    'flex items-center justify-between px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer',
-                    isActive && 'bg-primary-50 dark:bg-primary-900/20'
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectSession(session.id);
-                      setIsOpen(false);
-                    }}
-                    className="flex items-center gap-3 flex-1 text-left"
+                return (
+                  <div
+                    key={session.id}
+                    className={cn(
+                      'group flex items-center rounded-lg transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50',
+                      isActive && 'bg-primary-50 dark:bg-primary-900/20'
+                    )}
                   >
-                    <span className="text-lg">{config?.icon || '💬'}</span>
-                    <div>
-                      <p
-                        className={cn(
-                          'font-medium flex items-center gap-1.5',
-                          isActive
-                            ? 'text-primary-600 dark:text-primary-400'
-                            : 'text-gray-900 dark:text-white'
-                        )}
-                      >
-                        {session.name}
-                        {isWritingAssistant && <Sparkles className="w-3 h-3 text-amber-500" />}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <MessageSquare className="w-3 h-3" />
-                        {session.messageCount} messages
-                        {isWritingAssistant && (
-                          <span className="ml-1 text-amber-600 dark:text-amber-400">
-                            • Quick Actions
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectSession(session.id);
+                        setIsOpen(false);
+                      }}
+                      className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-2 text-left"
+                    >
+                      <SessionTypeIcon type={session.type} />
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={cn(
+                            'flex items-center gap-1.5 truncate text-sm font-medium',
+                            isActive
+                              ? 'text-primary-600 dark:text-primary-400'
+                              : 'text-gray-900 dark:text-white'
+                          )}
+                        >
+                          <span className="truncate">{session.name}</span>
+                          {isWritingAssistant && (
+                            <Sparkles className="h-3 w-3 shrink-0 text-amber-500" />
+                          )}
+                        </span>
+                        <span className="mt-0.5 flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
+                          <MessageSquare className="h-3 w-3" />
+                          {session.messageCount} messages
+                          {isWritingAssistant && (
+                            <span className="ml-1 text-amber-600 dark:text-amber-400">
+                              • Quick Actions
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteSession(session.id);
-                    }}
-                    className="p-1.5 text-gray-400 hover:text-red-500 rounded-sm transition-colors"
-                    title="Delete session"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              );
-            })}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteSession(session.id);
+                      }}
+                      className="mr-1 flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
+                      title={`Delete ${config?.name || 'session'}`}
+                      aria-label={`Delete ${session.name}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </>
       )}

@@ -259,7 +259,7 @@ export default defineContentScript({
       const result = await replaceSelectedText(currentSelectionContext, content);
 
       if (result.success) {
-        showSuccessNotice('Text replaced ✓');
+        showSuccessNotice('Text replaced');
       } else if (result.copiedToClipboard) {
         showSuccessNotice('Copied to clipboard');
       } else {

@@ -1,6 +1,6 @@
 import type { ModelInfo, ReasoningEffort, SessionType } from '@devmentorai/shared';
 import { DEFAULT_CONFIG, SESSION_TYPE_CONFIGS } from '@devmentorai/shared';
-import { ChevronDown, X } from 'lucide-react';
+import { Bot, ChevronDown, Code, PenLine, Wrench, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { cn } from '../lib/utils';
 import { ApiClient } from '../services/api-client';
@@ -25,6 +25,28 @@ const PRICING_BADGES: Record<string, { label: string; color: string }> = {
     color: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
   },
 };
+
+const TYPE_VISUALS: Record<SessionType, { icon: typeof Bot; color: string }> = {
+  devops: { icon: Wrench, color: 'bg-devops' },
+  writing: { icon: PenLine, color: 'bg-writing' },
+  development: { icon: Code, color: 'bg-development' },
+  general: { icon: Bot, color: 'bg-primary-500' },
+};
+
+function SessionTypeIcon({ type }: { type: SessionType }) {
+  const visual = TYPE_VISUALS[type] ?? TYPE_VISUALS.general;
+  const Icon = visual.icon;
+  return (
+    <span
+      className={cn(
+        'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white',
+        visual.color
+      )}
+    >
+      <Icon className="h-3.5 w-3.5" />
+    </span>
+  );
+}
 
 interface NewSessionModalProps {
   onClose: () => void;
@@ -130,21 +152,21 @@ export function NewSessionModal({ onClose, onSubmit }: Readonly<NewSessionModalP
       />
 
       {/* Modal */}
-      <div className="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-xl shadow-xl max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200 dark:border-gray-700">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">New Session</h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-sm transition-colors"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-200"
           >
-            <X className="w-5 h-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="flex-1 space-y-5 overflow-y-auto p-5">
           {/* Session name */}
           <div>
             <label
@@ -176,13 +198,13 @@ export function NewSessionModal({ onClose, onSubmit }: Readonly<NewSessionModalP
                   type="button"
                   onClick={() => setType(typeKey)}
                   className={cn(
-                    'flex items-center gap-3 p-3 rounded-lg border-2 transition-colors text-left',
+                    'flex items-center gap-2.5 rounded-xl border p-2.5 transition-colors text-left',
                     type === typeKey
-                      ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
+                      ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 shadow-xs'
                       : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
                   )}
                 >
-                  <span className="text-2xl">{config.icon}</span>
+                  <SessionTypeIcon type={typeKey} />
                   <div>
                     <p
                       className={cn(

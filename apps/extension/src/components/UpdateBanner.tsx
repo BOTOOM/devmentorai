@@ -3,6 +3,7 @@ import type { UpdateInfo } from '@devmentorai/shared';
  * Update notification banner.
  * Shows when a newer version of extension or backend is available.
  */
+import { X } from 'lucide-react';
 import { useState } from 'react';
 
 interface UpdateBannerProps {
@@ -35,7 +36,7 @@ export function UpdateBanner({
       <div className="flex-1 min-w-0">
         {hasExtUpdate && (
           <p className="text-xs text-amber-800 dark:text-amber-300">
-            🔄 Extension v{extensionUpdate.latestVersion} is rolling out through your browser store.
+            Extension v{extensionUpdate.latestVersion} is rolling out through your browser store.
             You should receive it automatically soon.
             <a
               href={extensionUpdate.releaseUrl}
@@ -49,7 +50,7 @@ export function UpdateBanner({
         )}
         {hasBackendUpdate && (
           <p className="text-xs text-amber-800 dark:text-amber-300">
-            🔄 Backend v{backendUpdate.latestVersion} available
+            Backend v{backendUpdate.latestVersion} available
             <span className="ml-1 text-amber-600 dark:text-amber-400">
               npx devmentorai-server@latest
             </span>
@@ -59,10 +60,10 @@ export function UpdateBanner({
       <button
         type="button"
         onClick={handleDismiss}
-        className="text-amber-500 hover:text-amber-700 dark:hover:text-amber-300 text-xs font-medium shrink-0"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-amber-500 transition-colors hover:bg-amber-100 hover:text-amber-700 dark:hover:bg-amber-900/30 dark:hover:text-amber-300"
         title="Dismiss"
       >
-        ✕
+        <X className="h-3.5 w-3.5" />
       </button>
     </div>
   );

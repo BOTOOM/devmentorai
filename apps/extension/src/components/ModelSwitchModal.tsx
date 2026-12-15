@@ -87,10 +87,10 @@ export function ModelSwitchModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-2xl dark:bg-gray-800">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-800">
+        <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
             <Cpu className="w-5 h-5" />
             Switch Model
           </h2>
@@ -103,26 +103,26 @@ export function ModelSwitchModal({
           </button>
         </div>
 
-        <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+        <p className="border-b border-gray-100 px-5 py-3 text-sm text-gray-600 dark:border-gray-700 dark:text-gray-400">
           Current model: <span className="font-medium">{session.model}</span>
           {session.reasoningEffort && (
-            <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+            <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300">
               Reasoning: {session.reasoningEffort}
             </span>
           )}
         </p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto p-5">
           <div>
             <p className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
               Select Model
             </p>
-            <div className="max-h-60 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700">
+            <div className="max-h-60 overflow-y-auto rounded-xl border border-gray-200 dark:border-gray-700">
               {models.map((model) => (
                 <label
                   key={model.id}
                   className={`flex cursor-pointer items-center gap-3 border-b border-gray-100 p-3 transition-colors last:border-b-0 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50 ${
-                    selectedModel === model.id ? 'bg-blue-50 dark:bg-blue-900/20' : ''
+                    selectedModel === model.id ? 'bg-primary-50 dark:bg-primary-900/20' : ''
                   }`}
                 >
                   <input
@@ -131,7 +131,7 @@ export function ModelSwitchModal({
                     value={model.id}
                     checked={selectedModel === model.id}
                     onChange={() => setSelectedModel(model.id)}
-                    className="h-4 w-4 text-blue-600"
+                    className="h-4 w-4 text-primary-600"
                   />
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
@@ -174,7 +174,7 @@ export function ModelSwitchModal({
           )}
 
           {error && (
-            <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">
+            <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">
               {error}
             </div>
           )}
@@ -183,7 +183,7 @@ export function ModelSwitchModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+              className="btn-secondary flex-1"
               disabled={isLoading}
             >
               Cancel
@@ -191,7 +191,7 @@ export function ModelSwitchModal({
             <button
               type="submit"
               disabled={isLoading || isUnchanged}
-              className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-blue-600 dark:hover:bg-blue-700"
+              className="btn-primary flex-1 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isLoading ? 'Switching...' : 'Switch Model'}
             </button>

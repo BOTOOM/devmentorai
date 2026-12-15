@@ -46,7 +46,7 @@
 }
 
 @utility btn {
-  @apply px-4 py-2 rounded-lg font-medium transition-colors focus:outline-hidden focus:ring-2 focus:ring-offset-2;
+  @apply px-3.5 py-2 rounded-xl text-sm font-medium transition-colors focus:outline-hidden focus:ring-2 focus:ring-offset-2;
 }
 
 @utility btn-primary {
@@ -62,11 +62,11 @@
 }
 
 @utility input {
-  @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-white;
+  @apply w-full rounded-xl border border-gray-300 px-3 py-2 text-sm transition-colors focus:border-transparent focus:outline-hidden focus:ring-2 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white;
 }
 
 @utility card {
-  @apply bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs;
+  @apply rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800;
 }
 
 @layer base {

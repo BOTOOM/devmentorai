@@ -17,8 +17,10 @@ RUN apt-get update \
 # Copy whole monorepo (filtered by .dockerignore) so workspace build works consistently.
 COPY . .
 
+# The SDK embeds the runtime; this CLI is installed only for interactive device-code login.
 RUN pnpm install --frozen-lockfile \
   && pnpm --filter devmentorai-server build \
+  && npm install -g "@github/copilot@$(node --input-type=module -e \"import { COPILOT_CLI_VERSION } from './apps/backend/node_modules/@microsoft/copilot-sdk/dist/cliVersion.js'; console.log(COPILOT_CLI_VERSION)\")" \
   && useradd -m -u 10001 -s /bin/bash devmentor \
   && mkdir -p /home/devmentor/.copilot /home/devmentor/.devmentorai \
   && chown -R devmentor:devmentor /home/devmentor /workspace

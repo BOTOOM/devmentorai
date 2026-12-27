@@ -1,3 +1,21 @@
+## [1.12.0](https://github.com/BOTOOM/devmentorai/compare/backend-v1.11.1...backend-v1.12.0) (2026-12-27)
+
+### Features
+
+* modernize extension interface ([1c15832](https://github.com/BOTOOM/devmentorai/commit/1c158326e6f289cfde9da5e0de1308885fddd8d1))
+
+### Bug Fixes
+
+* enforce draft image limit across async attachments ([8244a98](https://github.com/BOTOOM/devmentorai/commit/8244a98deda95aff5689d3f8abeffc2aa7da05e2))
+* **extension:** remove redundant tabs permission ([5c55d7e](https://github.com/BOTOOM/devmentorai/commit/5c55d7e04c35bfa44dae906d2b38b725514f8546))
+* keep floating response actions visible ([4d5e413](https://github.com/BOTOOM/devmentorai/commit/4d5e413bc247d713602bcd5f762ee52c550fa128))
+
+### Maintenance
+
+* **release:** extension v1.11.1 [skip ci] ([354c851](https://github.com/BOTOOM/devmentorai/commit/354c8519f6865b46d5d851c309e0c476e36d65f0))
+* **release:** extension v1.12.0 [skip ci] ([8064bbe](https://github.com/BOTOOM/devmentorai/commit/8064bbe8e588853b06f0166a41b36e36b63eb6a3))
+* **release:** extension v1.12.1 [skip ci] ([b7823af](https://github.com/BOTOOM/devmentorai/commit/b7823afc846eb5d5ad95ed06f8da65538c1728a9))
+
 ## [1.11.1](https://github.com/BOTOOM/devmentorai/compare/backend-v1.11.0...backend-v1.11.1) (2026-12-15)
 
 ### Bug Fixes

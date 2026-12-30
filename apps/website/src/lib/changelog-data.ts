@@ -16,6 +16,79 @@ export const CHANGELOG_DATA: Record<ChangelogTrack, ChangelogEntry[]> = {
   extension: [
     {
       track: 'extension',
+      version: '1.13.0',
+      tag: 'ext-v1.13.0',
+      releasedAt: '2026-12-30',
+      headline: 'Quick actions move to the current fast Copilot models',
+      summary:
+        'Retired Copilot models are replaced automatically, so quick actions keep working with currently supported fast models instead of failing with unavailable model errors.',
+      highlights: [
+        'GPT-6 Luna is now the default quick action model and supports running quick actions without reasoning.',
+        'Claude Haiku 5.5, Gemini 4 Hydrogen, and MAI Code 2 Flash replace the retired Haiku 4.5, Gemini Flash, and MAI Code 1.x Flash options.',
+        'Deprecated saved selections are normalized when settings are saved, so the model shown in Settings matches the model used by quick actions.',
+      ],
+      releaseUrl: 'https://github.com/BOTOOM/devmentorai/releases/tag/ext-v1.13.0',
+    },
+    {
+      track: 'extension',
+      version: '1.12.1',
+      tag: 'ext-v1.12.1',
+      releasedAt: '2026-12-15',
+      headline: 'The extension now asks Chrome for fewer permissions',
+      summary:
+        'This patch removes a redundant browser permission while keeping the same quick action and page-context functionality.',
+      highlights: [
+        'Chrome no longer asks for the separate tabs permission because the existing host access already covers what the extension needs.',
+      ],
+      releaseUrl: 'https://github.com/BOTOOM/devmentorai/releases/tag/ext-v1.12.1',
+    },
+    {
+      track: 'extension',
+      version: '1.12.0',
+      tag: 'ext-v1.12.0',
+      releasedAt: '2026-12-15',
+      headline: 'A modernized extension interface',
+      summary:
+        'The extension interface was refreshed and polished, with a couple of reliability fixes for attachments and floating quick-action results.',
+      highlights: [
+        'The side panel and extension screens now use the modernized interface styling.',
+        'Draft image limits are enforced consistently even when attachments finish processing at different times.',
+        'Floating response actions remain visible instead of becoming unreachable.',
+      ],
+      releaseUrl: 'https://github.com/BOTOOM/devmentorai/releases/tag/ext-v1.12.0',
+    },
+    {
+      track: 'extension',
+      version: '1.11.1',
+      tag: 'ext-v1.11.1',
+      releasedAt: '2026-12-15',
+      headline: 'Copilot compatibility and clearer authentication errors',
+      summary:
+        'This patch restores compatibility with the Copilot runtime and makes authentication failures easier to understand.',
+      highlights: [
+        'GitHub token precedence is preserved when several authentication sources are configured.',
+        'Copilot runtime compatibility was restored for affected installations.',
+        'Copilot initialization errors are sanitized before being shown, avoiding confusing or sensitive implementation details.',
+      ],
+      releaseUrl: 'https://github.com/BOTOOM/devmentorai/releases/tag/ext-v1.11.1',
+    },
+    {
+      track: 'extension',
+      version: '1.11.0',
+      tag: 'ext-v1.11.0',
+      releasedAt: '2026-10-08',
+      headline: 'Quick actions are faster on models that support no reasoning',
+      summary:
+        'Quick actions now turn reasoning off by default when the selected model supports that mode, making small edits and translations faster.',
+      highlights: [
+        'Models that support a none reasoning effort use it automatically for quick actions.',
+        'The reasoning setting is applied consistently when the Writing Assistant session is created or reused.',
+        'The selection toolbar layout was fixed so controls keep their intended size.',
+      ],
+      releaseUrl: 'https://github.com/BOTOOM/devmentorai/releases/tag/ext-v1.11.0',
+    },
+    {
+      track: 'extension',
       version: '1.10.1',
       tag: 'ext-v1.10.1',
       releasedAt: '2026-10-02',
@@ -209,6 +282,52 @@ export const CHANGELOG_DATA: Record<ChangelogTrack, ChangelogEntry[]> = {
     },
   ],
   backend: [
+    {
+      track: 'backend',
+      version: '1.13.0',
+      tag: 'backend-v1.13.0',
+      releasedAt: '2026-12-30',
+      headline: 'Copilot SDK v2 and current model support',
+      summary:
+        'The backend migrates to Copilot SDK v2, updates model defaults for retired Copilot models, and keeps Docker-based Copilot authentication working.',
+      highlights: [
+        'Copilot SDK v2 is now used for backend model sessions.',
+        'GPT-6 Luna is the new default fallback model, with current fast-model replacements such as Claude Haiku 5.5, Gemini 4 Hydrogen, and MAI Code 2 Flash.',
+        'Conversation context is preserved when a model switch compacts the session.',
+        'Docker Copilot CLI version detection and device-code login compatibility were repaired.',
+      ],
+      releaseUrl: 'https://github.com/BOTOOM/devmentorai/releases/tag/backend-v1.13.0',
+    },
+    {
+      track: 'backend',
+      version: '1.11.1',
+      tag: 'backend-v1.11.1',
+      releasedAt: '2026-12-15',
+      headline: 'Copilot runtime compatibility restored',
+      summary:
+        'This patch fixes Copilot startup compatibility and makes authentication behavior more predictable.',
+      highlights: [
+        'GitHub token precedence is preserved when multiple credentials are available.',
+        'Copilot initialization errors are sanitized before reaching users.',
+        'Affected Copilot runtime versions work again.',
+      ],
+      releaseUrl: 'https://github.com/BOTOOM/devmentorai/releases/tag/backend-v1.11.1',
+    },
+    {
+      track: 'backend',
+      version: '1.11.0',
+      tag: 'backend-v1.11.0',
+      releasedAt: '2026-10-08',
+      headline: 'More reliable Copilot setup in Docker and local installs',
+      summary:
+        'This release improves Copilot authentication and runtime validation, especially for Docker-based backend setups.',
+      highlights: [
+        'Docker setups can use the device-code flow for Copilot login inside the container.',
+        'The backend doctor check now requires the Node.js version needed by the Copilot integration.',
+        'The CLI now reports the real installed package version.',
+      ],
+      releaseUrl: 'https://github.com/BOTOOM/devmentorai/releases/tag/backend-v1.11.0',
+    },
     {
       track: 'backend',
       version: '1.10.1',
@@ -415,23 +534,7 @@ export interface UpcomingChange {
   description: string;
 }
 
-export const UPCOMING_CHANGES: UpcomingChange[] = [
-  {
-    title: 'Docker backend with GitHub token or in-container login',
-    description:
-      'Run the backend in Docker on Windows, macOS, or Linux and sign in with a fine-grained GitHub token or with copilot login inside the container. Available now from the repository.',
-  },
-  {
-    title: 'Fresh dependencies and Node.js 22.12+',
-    description:
-      'Copilot SDK 1.x and newer native SQLite bindings remove the deprecated prebuild-install warning during install. The backend now requires Node.js 22.12 or newer.',
-  },
-  {
-    title: 'devmentorai-server --version shows the real version',
-    description:
-      'The CLI version and help output now read the published package version instead of a fixed 1.0.0.',
-  },
-];
+export const UPCOMING_CHANGES: UpcomingChange[] = [];
 
 export function getChangelogEntries(track: ChangelogTrack): ChangelogEntry[] {
   return CHANGELOG_DATA[track];

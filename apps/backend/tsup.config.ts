@@ -14,8 +14,8 @@ export default defineConfig({
   sourcemap: true,
   clean: true,
   splitting: true,
-  // Bundle @devmentorai/shared and @github/copilot-sdk into the output
-  noExternal: ['@devmentorai/shared', '@github/copilot-sdk'],
+  // Bundle only workspace code; the Copilot SDK must stay external because it loads native runtime assets.
+  noExternal: ['@devmentorai/shared'],
   // Keep native/binary deps as external — npm installs them with prebuilt binaries
   external: ['better-sqlite3', 'sharp'],
   banner: {

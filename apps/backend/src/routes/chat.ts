@@ -5,7 +5,7 @@ import type {
   SendMessageRequest,
   StreamEvent,
 } from '@devmentorai/shared';
-import type { SessionEvent } from '@github/copilot-sdk';
+import type { SessionEvent } from '@microsoft/copilot-sdk';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
@@ -246,7 +246,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         }
       }
 
-      // Get response from Copilot (no system prompt - uses customAgents from session)
+      // Get response from Copilot (no system prompt - uses configured agents from session)
       const response = await fastify.copilotService.sendMessage(
         sessionId,
         userPrompt,
@@ -531,7 +531,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
           }
         };
 
-        // Start streaming with attachments (no system prompt - uses customAgents from session)
+        // Start streaming with attachments (no system prompt - uses configured agents from session)
         const streamStart = fastify.copilotService.streamMessage(
           sessionId,
           userPrompt,

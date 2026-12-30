@@ -6,9 +6,9 @@
 import fs from 'node:fs';
 import net from 'node:net';
 import { DEFAULT_CONFIG } from '@devmentorai/shared';
-import { CopilotClient, RuntimeConnection } from '@github/copilot-sdk';
+import { CopilotClient, RuntimeConnection } from '@microsoft/copilot-sdk';
 import { DATA_DIR, IMAGES_DIR, LOG_DIR } from '../lib/paths.js';
-import { buildCopilotRuntimeEnv, resolveCopilotCliPath } from '../services/copilot.service.js';
+import { buildCopilotRuntimeEnv } from '../services/copilot.service.js';
 
 const DEFAULT_PORT = DEFAULT_CONFIG.DEFAULT_PORT;
 
@@ -120,12 +120,11 @@ async function checkCopilotRuntime(): Promise<CheckResult> {
   let client: CopilotClient | null = null;
 
   try {
-    const cliPath = resolveCopilotCliPath();
     client = new CopilotClient({
-      useLoggedInUser: true,
-      env: buildCopilotRuntimeEnv(),
-      connection: cliPath ? RuntimeConnection.forStdio({ path: cliPath }) : undefined,
-      logLevel: 'none',
+      mode: 'coding-agent',
+      runtime: RuntimeConnection.forSpawnedStdio({ env: buildCopilotRuntimeEnv() }),
+      github: { useLoggedInUser: true },
+      observability: { logLevel: 'none' },
     });
 
     await client.start();

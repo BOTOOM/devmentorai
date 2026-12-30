@@ -50,8 +50,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^11.3.0",
-    "@github/copilot": "1.0.112",
-    "@github/copilot-sdk": "1.0.34",
+    "@microsoft/copilot-sdk": "2.0.14",
     "better-sqlite3": "^13.0.3",
     "drizzle-orm": "^0.45.3",
     "fastify": "^5.12.5",

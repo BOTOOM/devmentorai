@@ -8,7 +8,7 @@ const session: Session = {
   name: 'Test session',
   type: 'general',
   status: 'active',
-  model: 'gpt-5-mini',
+  model: 'gpt-6-luna',
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
   messageCount: 0,

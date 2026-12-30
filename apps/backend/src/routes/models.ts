@@ -4,8 +4,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 const TIER_ORDER: ModelPricingTier[] = ['free', 'cheap', 'standard', 'premium'];
 
 const FALLBACK_MODEL: ModelInfo = {
-  id: 'gpt-5-mini',
-  name: 'GPT-5 Mini',
+  id: 'gpt-6-luna',
+  name: 'GPT-6 Luna',
   description: 'Recommended baseline model for DevMentorAI sessions',
   provider: 'openai',
   modelProvider: 'openai',
@@ -13,8 +13,7 @@ const FALLBACK_MODEL: ModelInfo = {
   available: true,
   isDefault: true,
   isRecommendedForQuickActions: true,
-  pricingTier: 'free',
-  pricingMultiplier: 0,
+  pricingTier: 'cheap',
 };
 
 function sortModelsByTierAndName(models: ModelInfo[]): ModelInfo[] {

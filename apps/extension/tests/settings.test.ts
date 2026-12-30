@@ -63,7 +63,7 @@ describe('Settings', () => {
       expect(typeof DEFAULT_SETTINGS.quickActionModel).toBe('string');
     });
 
-    it('should default quick actions to GPT-5 Mini', () => {
+    it('should default quick actions to GPT-6 Luna', () => {
       expect(DEFAULT_SETTINGS.quickActionModel).toBe(DEFAULT_QUICK_ACTION_MODEL);
     });
   });
@@ -124,7 +124,7 @@ describe('Settings', () => {
         screenshotBehavior: 'auto',
         imageAttachmentsEnabled: true,
         textReplacementBehavior: 'auto',
-        quickActionModel: 'gpt-5-mini',
+        quickActionModel: 'gpt-6-luna',
       };
 
       // Type check passes if this compiles

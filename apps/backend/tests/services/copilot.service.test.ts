@@ -176,11 +176,11 @@ describe('CopilotService', () => {
     it('allows models when SDK availability cannot be validated', async () => {
       await copilotService.initialize();
 
-      const validation = await copilotService.validateModelAvailability('gpt-5-mini');
+      const validation = await copilotService.validateModelAvailability('gpt-6-luna');
 
       expect(validation.available).toBe(true);
       expect(validation.canValidate).toBe(false);
-      expect(validation.defaultModel).toBe('gpt-5-mini');
+      expect(validation.defaultModel).toBe('gpt-6-luna');
     });
 
     it('rejects models that are absent from a populated availability list', async () => {
@@ -195,8 +195,8 @@ describe('CopilotService', () => {
       serviceWithInternals.client = {
         listModels: vi.fn().mockResolvedValue([
           {
-            id: 'gpt-5-mini',
-            name: 'GPT-5 Mini',
+            id: 'gpt-6-luna',
+            name: 'GPT-6 Luna',
             provider: 'openai',
             isDefault: true,
           },
@@ -207,7 +207,7 @@ describe('CopilotService', () => {
 
       expect(validation.available).toBe(false);
       expect(validation.canValidate).toBe(true);
-      expect(validation.defaultModel).toBe('gpt-5-mini');
+      expect(validation.defaultModel).toBe('gpt-6-luna');
     });
   });
 
@@ -217,14 +217,14 @@ describe('CopilotService', () => {
     });
 
     it('should create a mock session for DevOps type', async () => {
-      await copilotService.createCopilotSession('test-session-1', 'devops', 'gpt-5-mini');
+      await copilotService.createCopilotSession('test-session-1', 'devops', 'gpt-6-luna');
 
       // Should not throw in mock mode
       expect(copilotService.isMockMode()).toBe(true);
     });
 
     it('should create a mock session for Writing type', async () => {
-      await copilotService.createCopilotSession('test-session-2', 'writing', 'gpt-5-mini');
+      await copilotService.createCopilotSession('test-session-2', 'writing', 'gpt-6-luna');
 
       expect(copilotService.isMockMode()).toBe(true);
     });
@@ -233,7 +233,7 @@ describe('CopilotService', () => {
       await copilotService.createCopilotSession(
         'test-session-3',
         'general',
-        'gpt-5-mini',
+        'gpt-6-luna',
         'Custom system prompt for testing'
       );
 
@@ -384,7 +384,7 @@ describe('CopilotService', () => {
     });
 
     it('should destroy session without error', async () => {
-      await copilotService.createCopilotSession('test-session-4', 'devops', 'gpt-5-mini');
+      await copilotService.createCopilotSession('test-session-4', 'devops', 'gpt-6-luna');
 
       // Should not throw
       await copilotService.destroySession('test-session-4');
@@ -394,7 +394,7 @@ describe('CopilotService', () => {
   describe('mock message handling', () => {
     beforeEach(async () => {
       await copilotService.initialize();
-      await copilotService.createCopilotSession('mock-session', 'devops', 'gpt-5-mini');
+      await copilotService.createCopilotSession('mock-session', 'devops', 'gpt-6-luna');
     });
 
     it('should generate mock response for explain action', async () => {
@@ -455,7 +455,7 @@ describe('CopilotService', () => {
   describe('streaming', () => {
     beforeEach(async () => {
       await copilotService.initialize();
-      await copilotService.createCopilotSession('stream-session', 'devops', 'gpt-5-mini');
+      await copilotService.createCopilotSession('stream-session', 'devops', 'gpt-6-luna');
     });
 
     it('should stream mock response with events', async () => {
@@ -525,7 +525,7 @@ describe('CopilotService', () => {
     });
 
     it('should abort request without error in mock mode', async () => {
-      await copilotService.createCopilotSession('abort-session', 'devops', 'gpt-5-mini');
+      await copilotService.createCopilotSession('abort-session', 'devops', 'gpt-6-luna');
 
       // Should not throw
       await copilotService.abortRequest('abort-session');
@@ -537,7 +537,7 @@ describe('CopilotService', () => {
     });
 
     it('should shutdown cleanly', async () => {
-      await copilotService.createCopilotSession('shutdown-session', 'devops', 'gpt-5-mini');
+      await copilotService.createCopilotSession('shutdown-session', 'devops', 'gpt-6-luna');
 
       // Should not throw
       await copilotService.shutdown();
@@ -555,7 +555,7 @@ describe('CopilotService', () => {
       const types = ['devops', 'writing', 'development', 'general'] as const;
 
       for (const type of types) {
-        await copilotService.createCopilotSession(`session-${type}`, type, 'gpt-5-mini');
+        await copilotService.createCopilotSession(`session-${type}`, type, 'gpt-6-luna');
 
         const response = await copilotService.sendMessage(`session-${type}`, 'Test message');
 

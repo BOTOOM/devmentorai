@@ -104,6 +104,11 @@ jobs:
       - name: Build backend
         run: pnpm --filter devmentorai-server build
 
+      - name: Install npm for trusted publishing
+        run: |
+          npm install -g npm@11.9.0
+          npm --version
+
       - name: Run semantic-release
         working-directory: apps/backend
         run: npx semantic-release

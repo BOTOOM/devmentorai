@@ -1,5 +1,6 @@
 import { API_ENDPOINTS } from '@devmentorai/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { normalizeQuickActionModel } from '../../constants/models';
 import {
   AVAILABLE_LANGUAGES,
   DEFAULT_SETTINGS,
@@ -141,7 +142,12 @@ export function OptionsPage() {
   }, [checkBackendConnection, isLoaded]);
 
   const saveSettings = async () => {
-    await saveAllSettings(localSettings);
+    const normalizedSettings = {
+      ...localSettings,
+      quickActionModel: normalizeQuickActionModel(localSettings.quickActionModel),
+    };
+    setLocalSettings(normalizedSettings);
+    await saveAllSettings(normalizedSettings);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };

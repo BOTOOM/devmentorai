@@ -2,9 +2,15 @@
  * Unit tests for useSettings hook and settings utilities
  * Tests settings validation, defaults, and storage
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_QUICK_ACTION_MODEL } from '../src/constants/models';
-import { AVAILABLE_LANGUAGES, DEFAULT_SETTINGS, type Settings } from '../src/hooks/useSettings';
+import {
+  AVAILABLE_LANGUAGES,
+  DEFAULT_SETTINGS,
+  type Settings,
+  useSettings,
+} from '../src/hooks/useSettings';
 
 describe('Settings', () => {
   describe('DEFAULT_SETTINGS', () => {
@@ -261,6 +267,60 @@ describe('Settings', () => {
     it('should get language name or fallback to code', () => {
       expect(getLanguageName('en')).toBe('English');
       expect(getLanguageName('xx')).toBe('xx');
+    });
+  });
+
+  describe('useSettings', () => {
+    let storageSetMock: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      storageSetMock = vi.fn((_items: Record<string, unknown>, callback: () => void) => {
+        callback();
+      });
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+      vi.stubGlobal('chrome', {
+        runtime: { lastError: undefined },
+        storage: {
+          local: {
+            get: vi.fn((_keys: unknown, callback: (items: Record<string, unknown>) => void) => {
+              callback({});
+            }),
+            set: storageSetMock,
+          },
+          onChanged: {
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+          },
+        },
+      });
+    });
+
+    afterEach(() => {
+      cleanup();
+      vi.unstubAllGlobals();
+    });
+
+    it('normalizes a deprecated quick action model when saving all settings', async () => {
+      const { result } = renderHook(() => useSettings());
+      await waitFor(() => expect(result.current.isLoaded).toBe(true));
+
+      await act(async () => {
+        await result.current.saveAllSettings({
+          ...DEFAULT_SETTINGS,
+          quickActionModel: 'gpt-5-mini',
+        });
+      });
+
+      expect(result.current.settings.quickActionModel).toBe(DEFAULT_QUICK_ACTION_MODEL);
+      expect(storageSetMock).toHaveBeenCalledWith(
+        expect.objectContaining({ quickActionModel: DEFAULT_QUICK_ACTION_MODEL }),
+        expect.any(Function)
+      );
     });
   });
 });

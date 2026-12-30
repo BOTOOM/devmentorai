@@ -33,7 +33,7 @@ const MCP_SERVERS: Record<string, { type: 'http'; url: string; tools: string[] }
   },
 };
 
-const RECOMMENDED_DEFAULT_MODEL = 'gpt-5-mini';
+const RECOMMENDED_DEFAULT_MODEL = 'gpt-6-luna';
 const GITHUB_COPILOT_ACCESS_PROVIDER = 'github-copilot';
 const MODEL_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -479,6 +479,9 @@ export class CopilotService {
     if (normalized.startsWith('gpt')) return 'openai';
     if (normalized.startsWith('claude')) return 'anthropic';
     if (normalized.startsWith('gemini')) return 'google';
+    if (normalized.startsWith('mai')) return 'microsoft';
+    if (normalized.startsWith('grok')) return 'xai';
+    if (normalized.startsWith('kimi')) return 'moonshot_ai';
     return 'unknown';
   }
 

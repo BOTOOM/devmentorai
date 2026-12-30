@@ -17,7 +17,7 @@ describe('SessionService', () => {
         name TEXT NOT NULL,
         type TEXT NOT NULL CHECK (type IN ('devops', 'writing', 'development', 'general')),
         status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'closed')),
-        model TEXT NOT NULL DEFAULT 'gpt-5-mini',
+        model TEXT NOT NULL DEFAULT 'gpt-6-luna',
         system_prompt TEXT,
         custom_agent TEXT,
         tone TEXT DEFAULT 'balanced',
@@ -57,7 +57,7 @@ describe('SessionService', () => {
       expect(session.name).toBe('AWS Migration');
       expect(session.type).toBe('devops');
       expect(session.status).toBe('active');
-      expect(session.model).toBe('gpt-5-mini');
+      expect(session.model).toBe('gpt-6-luna');
       expect(session.customAgent).toBe('devops-mentor');
       expect(session.messageCount).toBe(0);
     });
@@ -175,8 +175,8 @@ describe('SessionService', () => {
         type: 'devops',
       });
 
-      const updated = service.updateSession(session.id, { model: 'gpt-5-mini' });
-      expect(updated?.model).toBe('gpt-5-mini');
+      const updated = service.updateSession(session.id, { model: 'gpt-6-luna' });
+      expect(updated?.model).toBe('gpt-6-luna');
     });
 
     it('should return null for non-existent session', () => {

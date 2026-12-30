@@ -123,7 +123,7 @@ export interface ApiEndpoints {
  * Default configuration values
  */
 export declare const DEFAULT_CONFIG: {
-    readonly DEFAULT_MODEL: "gpt-5-mini";
+    readonly DEFAULT_MODEL: "gpt-6-luna";
     readonly DEFAULT_PORT: 3847;
     readonly DEFAULT_HOST: "localhost";
     readonly REQUEST_TIMEOUT_MS: 60000;

@@ -181,8 +181,12 @@ export function useSettings() {
   );
 
   const saveAllSettings = useCallback(async (newSettings: Settings) => {
-    setSettings(newSettings);
-    await storageSet(newSettings);
+    const normalizedSettings = {
+      ...newSettings,
+      quickActionModel: normalizeQuickActionModel(newSettings.quickActionModel),
+    };
+    setSettings(normalizedSettings);
+    await storageSet(normalizedSettings);
   }, []);
 
   return {

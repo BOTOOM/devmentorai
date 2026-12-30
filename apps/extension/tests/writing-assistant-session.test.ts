@@ -206,13 +206,13 @@ describe('writing assistant session', () => {
       error: { code: 'INVALID_ARGUMENT', message: 'Invalid model' },
     });
 
-    await expect(getOrCreateWritingAssistantSession('gpt-5-mini')).resolves.toBeNull();
+    await expect(getOrCreateWritingAssistantSession('gpt-6-luna')).resolves.toBeNull();
 
     expect(apiClientMock.createSession).toHaveBeenCalledOnce();
     expect(apiClientMock.createSession).toHaveBeenCalledWith({
       name: 'Writing Assistant',
       type: 'writing',
-      model: 'gpt-5-mini',
+      model: 'gpt-6-luna',
     });
   });
 
@@ -340,15 +340,15 @@ describe('writing assistant session', () => {
     });
     apiClientMock.createSession.mockResolvedValue({
       success: true,
-      data: { ...writingSession, model: 'gpt-5-mini' },
+      data: { ...writingSession, model: 'gpt-6-luna' },
     });
 
-    await getOrCreateWritingAssistantSession('gpt-5-mini');
+    await getOrCreateWritingAssistantSession('gpt-6-luna');
 
     expect(apiClientMock.createSession).toHaveBeenCalledWith({
       name: 'Writing Assistant',
       type: 'writing',
-      model: 'gpt-5-mini',
+      model: 'gpt-6-luna',
     });
   });
 
@@ -360,7 +360,7 @@ describe('writing assistant session', () => {
     } as Session;
     const updatedSession = {
       ...existingSession,
-      model: 'gpt-5-mini',
+      model: 'gpt-6-luna',
       reasoningEffort: undefined,
     };
     apiClientMock.listSessions.mockResolvedValue({
@@ -378,18 +378,18 @@ describe('writing assistant session', () => {
       data: updatedSession,
     });
 
-    await expect(getOrCreateWritingAssistantSession('gpt-5-mini')).resolves.toEqual(updatedSession);
+    await expect(getOrCreateWritingAssistantSession('gpt-6-luna')).resolves.toEqual(updatedSession);
 
     expect(apiClientMock.switchSessionModel).toHaveBeenCalledWith(
       writingSession.id,
-      'gpt-5-mini',
+      'gpt-6-luna',
       undefined
     );
   });
 
   it('resolves the fallback model effort when Copilot reports a model unavailable', async () => {
     modelCatalogMock.getEffectiveQuickActionModel.mockImplementationOnce(async () => ({
-      modelId: 'gpt-5-mini',
+      modelId: 'gpt-5.6-luna',
       reasoningEffort: undefined,
     }));
     apiClientMock.listSessions.mockResolvedValue({
@@ -403,7 +403,7 @@ describe('writing assistant session', () => {
       })
       .mockResolvedValueOnce({
         success: true,
-        data: { ...writingSession, id: 'fallback-session', model: 'gpt-5-mini' },
+        data: { ...writingSession, id: 'fallback-session', model: 'gpt-5.6-luna' },
       });
     apiClientMock.streamChat
       .mockRejectedValueOnce(new Error('MODEL_UNAVAILABLE'))
@@ -420,7 +420,7 @@ describe('writing assistant session', () => {
     expect(apiClientMock.createSession).toHaveBeenNthCalledWith(2, {
       name: 'Writing Assistant',
       type: 'writing',
-      model: 'gpt-5-mini',
+      model: 'gpt-5.6-luna',
     });
   });
 });

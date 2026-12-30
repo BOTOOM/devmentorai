@@ -1,4 +1,4 @@
-const localTest = process.env.LOCAL_RELEASE_TEST === 'true' || !process.env.NPM_TOKEN;
+const localTest = process.env.LOCAL_RELEASE_TEST === 'true';
 
 module.exports = {
   branches: ['master'],

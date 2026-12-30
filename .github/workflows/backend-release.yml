@@ -97,7 +97,6 @@ jobs:
         with:
           node-version: 22
           cache: 'pnpm'
-          registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -105,10 +104,13 @@ jobs:
       - name: Build backend
         run: pnpm --filter devmentorai-server build
 
+      - name: Install npm for trusted publishing
+        run: |
+          npm install -g npm@11.9.0
+          npm --version
+
       - name: Run semantic-release
         working-directory: apps/backend
         run: npx semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

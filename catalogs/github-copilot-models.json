@@ -1,26 +1,22 @@
 {
   "version": 1,
   "provider": "github-copilot",
-  "defaultQuickActionModel": "gpt-5-mini",
-  "quickActionModelOrder": ["gpt-5-mini", "gpt-6-luna", "gpt-5.6-luna", "gpt-5.4-mini", "claude-haiku-4.5", "mai-code-1-flash"],
+  "defaultQuickActionModel": "gpt-6-luna",
+  "quickActionModelOrder": [
+    "gpt-6-luna",
+    "gpt-5.6-luna",
+    "claude-haiku-5.5",
+    "gemini-4-hydrogen",
+    "mai-code-2-flash"
+  ],
   "models": [
-    {
-      "id": "gpt-5-mini",
-      "name": "GPT-5 Mini",
-      "provider": "openai",
-      "accessProvider": "github-copilot",
-      "available": true,
-      "isRecommendedForQuickActions": true,
-      "pricingTier": "cheap",
-      "description": "Fast default model for quick text edits, translations, and rewrites.",
-      "supportedReasoningEfforts": []
-    },
     {
       "id": "gpt-6-luna",
       "name": "GPT-6 Luna",
       "provider": "openai",
       "accessProvider": "github-copilot",
       "available": true,
+      "isDefault": true,
       "isRecommendedForQuickActions": true,
       "pricingTier": "cheap",
       "description": "Lowest-cost GPT-6 model for fast, focused text edits, translations, and rewrites.",
@@ -34,44 +30,48 @@
       "available": true,
       "isRecommendedForQuickActions": true,
       "pricingTier": "cheap",
-      "description": "Lowest-cost GPT-5.6 model for fast, lightweight editing tasks.",
-      "supportedReasoningEfforts": ["none", "low", "medium", "high"]
+      "description": "Low-cost GPT-5.6 model for fast, lightweight editing tasks.",
+      "supportedReasoningEfforts": ["low", "medium", "high"]
     },
     {
-      "id": "gpt-5.4-mini",
-      "name": "GPT-5.4 Mini",
-      "provider": "openai",
-      "accessProvider": "github-copilot",
-      "available": true,
-      "isRecommendedForQuickActions": true,
-      "pricingTier": "cheap",
-      "description": "Fast GPT-5.4 mini variant for lightweight editing tasks.",
-      "supportedReasoningEfforts": ["none", "low", "medium", "high"]
-    },
-    {
-      "id": "claude-haiku-4.5",
-      "name": "Claude Haiku 4.5",
+      "id": "claude-haiku-5.5",
+      "name": "Claude Haiku 5.5",
       "provider": "anthropic",
       "accessProvider": "github-copilot",
       "available": true,
       "isRecommendedForQuickActions": true,
       "pricingTier": "cheap",
       "description": "Fast Claude model suited to simple writing transformations.",
-      "aliases": ["claude-3-5-haiku"],
-      "supportedReasoningEfforts": ["low", "medium"]
+      "aliases": ["claude-haiku-4.5", "claude-3-5-haiku"]
     },
     {
-      "id": "mai-code-1-flash-picker",
-      "name": "MAI-Code-1-Flash",
+      "id": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "provider": "google",
+      "accessProvider": "github-copilot",
+      "available": true,
+      "isRecommendedForQuickActions": true,
+      "pricingTier": "standard",
+      "description": "Fast Gemini model for efficient agentic coding and multistep workflows.",
+      "aliases": ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.8-flash"]
+    },
+    {
+      "id": "mai-code-2-flash",
+      "name": "MAI Code 2 Flash",
       "provider": "microsoft",
       "accessProvider": "github-copilot",
       "available": true,
       "isRecommendedForQuickActions": true,
       "pricingTier": "cheap",
-      "description": "MAI model optimized for low-latency code and text edits. Supports low/medium/high reasoning modes.",
+      "description": "Fast MAI model for lightweight coding and text assistance.",
       "supportedReasoningEfforts": ["low", "medium", "high"],
-      "aliases": ["mai-code-1-flash-picker", "MAI-Code-1-Flash"]
+      "aliases": [
+        "mai-code-1-flash",
+        "mai-code-1-flash-picker",
+        "mai-code-1.1-flash",
+        "mai-code-2-flash-picker"
+      ]
     }
   ],
-  "updatedAt": "2026-10-01T21:30:00Z"
+  "updatedAt": "2026-12-30T20:30:00Z"
 }

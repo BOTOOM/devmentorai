@@ -1,3 +1,23 @@
+## [1.13.0](https://github.com/BOTOOM/devmentorai/compare/ext-v1.12.1...ext-v1.13.0) (2026-12-30)
+
+### Features
+
+* **backend:** migrate to Copilot SDK v2 ([f8c8c1f](https://github.com/BOTOOM/devmentorai/commit/f8c8c1f989d682d1249009f3476fdf01f378d4a3))
+
+### Bug Fixes
+
+* **backend:** preserve context when model switch compacts ([ff3f6bb](https://github.com/BOTOOM/devmentorai/commit/ff3f6bbeebbcf3f9e9288afbd712cab24dc981f8))
+* **docker:** keep Copilot CLI for device login ([f8478b9](https://github.com/BOTOOM/devmentorai/commit/f8478b9a868e44a468aced75c6b86251449471a7))
+* **docker:** repair Copilot version detection ([44a24c0](https://github.com/BOTOOM/devmentorai/commit/44a24c0c428e42c4f51d131a2fc0182437129c6b))
+* install npm compatible with trusted publishing ([4199ed4](https://github.com/BOTOOM/devmentorai/commit/4199ed488e4e6db3c1d83c605b401e366b10831a))
+* normalize quick action model when saving settings ([3719d08](https://github.com/BOTOOM/devmentorai/commit/3719d08438195db2e48fc90b09714ef96d3ee159))
+* update deprecated Copilot quick action models ([cd69ade](https://github.com/BOTOOM/devmentorai/commit/cd69aded3e6e86da4260539d6842cae54fdc9b27))
+
+### Maintenance
+
+* **release:** backend v1.12.0 [skip ci] ([91c9dee](https://github.com/BOTOOM/devmentorai/commit/91c9dee2667e21e35a1cebc0f3b1ddee15c39f38))
+* **release:** backend v1.13.0 [skip ci] ([f6c9afb](https://github.com/BOTOOM/devmentorai/commit/f6c9afb1eeab2839ae070ba3f88bce1347ad1215))
+
 ## [1.12.1](https://github.com/BOTOOM/devmentorai/compare/ext-v1.12.0...ext-v1.12.1) (2026-12-15)
 
 ### Bug Fixes
